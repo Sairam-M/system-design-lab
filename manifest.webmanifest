@@ -1,0 +1,20 @@
+{
+  "id": "/system-design-lab/",
+  "name": "System Design Lab",
+  "short_name": "Design Lab",
+  "description": "Learn system design through interactive lessons and simulations.",
+  "start_url": "/system-design-lab/",
+  "scope": "/system-design-lab/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7F6",
+  "theme_color": "#0B6E6E",
+  "icons": [
+    {
+      "src": "icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
