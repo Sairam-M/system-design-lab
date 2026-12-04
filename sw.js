@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "system-design-lab-v1";
+const CACHE_NAME = "system-design-lab-v2";
 const APP_SHELL = "./";
 
 self.addEventListener("install", (event) => {
