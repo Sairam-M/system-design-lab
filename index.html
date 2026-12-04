@@ -264,5 +264,17 @@ a.card:hover { border-color: var(--accent); }
   try { Shell.start(); } catch (e) { fail('Startup error: ' + e.message); }
 })();
 </script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register(
+        "/system-design-lab/sw.js",
+        { scope: "/system-design-lab/" }
+      ).catch(function (error) {
+        console.error("Service worker registration failed:", error);
+      });
+    });
+  }
+</script>
 
 </body></html>
