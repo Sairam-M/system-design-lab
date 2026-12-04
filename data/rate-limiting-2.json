@@ -1,0 +1,235 @@
+{
+ "id": "rate-limiting-2",
+ "title": "The token bucket",
+ "subtitle": "Allow honest bursts, cap the sustained rate, and refuse the rest.",
+ "facts": "Treat these facts as correct:\n- A token bucket gives each client a bucket that holds up to a fixed number of tokens (the capacity). Each allowed request uses one token. A request that finds the bucket empty is refused with HTTP 429.\n- Tokens are added at a steady refill rate. The refill rate sets the long-run average rate a client may sustain. The capacity sets the biggest burst allowed at once.\n- A client that has been idle cannot save up more tokens than the capacity.\n- Over a period of T seconds a client that always sends can have at most capacity + refill rate x T requests allowed.\n- A fixed window counter (for example 100 requests a minute) resets at set times, so a client can send 100 just before the reset and 100 just after, getting about 200 through in a couple of seconds. A token bucket refills gradually and has no such cliff.\n- Other algorithms exist: leaky bucket (smooths output to a steady rate) and sliding window (counts the last N seconds precisely, using more memory).",
+ "steps": [
+  {
+   "id": "learn",
+   "label": "Learn",
+   "kind": "article",
+   "blocks": [
+    {
+     "type": "card",
+     "title": "From “limit” to a method",
+     "paras": [
+      "In part 1 a limit was just a number per client. A real limiter has to decide how to count. The most common method is the **token bucket**, used by many API gateways and cloud providers."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "The bucket",
+     "paras": [
+      "Each client has a bucket that holds tokens. **Every request uses one token.** If the bucket is empty, the request is refused with a 429. Tokens drip back in at a steady rate.",
+      "Two numbers describe it. **Capacity** is how many tokens the bucket holds, which sets the biggest burst. **Refill rate** is how many tokens arrive each second, which sets the average rate a client can keep up."
+     ]
+    },
+    {
+     "type": "widget",
+     "widget": "bucket-tap",
+     "title": "Try it",
+     "intro": "This bucket holds 5 tokens and refills 1 a second. Tap as fast as you can, then wait and tap again.",
+     "config": {
+      "capacity": 5,
+      "rate": 1
+     }
+    },
+    {
+     "type": "card",
+     "title": "Why bursts are allowed",
+     "paras": [
+      "Real users are bursty. Opening an app can fire several requests at once, then nothing for a while. A bucket that has filled up lets that burst through, and an attacker who keeps sending soon finds it empty.",
+      "A client that has been idle cannot save up forever. The bucket never holds more than its capacity, so an hour of silence does not buy an hour of tokens.",
+      "Over T seconds, the most a client can get through is **capacity + refill rate × T**."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "Why not just count per minute?",
+     "paras": [
+      "A fixed window counter says 100 requests a minute and resets on the clock. A client can send 100 just before the reset and 100 just after, getting **200 through in about two seconds**.",
+      "The bucket refills gradually, so there is no cliff to exploit. Other methods exist: a leaky bucket smooths traffic to a steady rate, and a sliding window counts the last N seconds exactly, at the cost of more memory."
+     ]
+    },
+    {
+     "type": "soft",
+     "title": "Say it in an interview",
+     "paras": [
+      "“I would use a token bucket per API key. Capacity covers normal bursts, such as an app opening, and the refill rate sets the sustained limit. It has no boundary spike like a fixed window, and it is cheap, since each client needs only a token count and a timestamp.”"
+     ]
+    },
+    {
+     "type": "note",
+     "text": "Teaching model with simplified numbers, not yet reviewed by a senior engineer."
+    },
+    {
+     "type": "next",
+     "label": "Tune a bucket",
+     "goto": "sim"
+    }
+   ]
+  },
+  {
+   "id": "sim",
+   "label": "Simulate",
+   "kind": "activity",
+   "activity": "bucket-sim",
+   "config": {
+    "title": "Tune the bucket",
+    "intro": [
+     "An API sees two clients for one minute. The **honest app** sends 2 requests a second, plus a burst of 10 when the app opens (at 0, 20 and 40 seconds). The **attacker** sends 40 a second without stopping. Set one bucket, the same for both, so all three tests pass."
+    ],
+    "modelNote": "Simplified model: time moves in whole seconds, and each client has its own bucket that starts full. Real limiters work in smaller steps, but the ideas are the same.",
+    "start": {
+     "cap": 30,
+     "rate": 5
+    },
+    "predict": {
+     "question": "A bucket holds 10 tokens and refills 2 a second. It is full. A client sends 30 requests at the same instant. How many are allowed straight away?",
+     "opts": [
+      "All 30",
+      "Exactly 10",
+      "12",
+      "Only 2"
+     ],
+     "right": 1,
+     "explain": "Each allowed request uses one token and the bucket only holds 10, so 10 get through and 20 are refused with a 429. The refill adds just 2 more tokens a second after that. Capacity is the biggest burst, whatever the refill rate. Now tune the bucket below."
+    }
+   },
+   "prompt": {
+    "title": "Want another simulator?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a new token bucket simulator. Use a chat that can give you an HTML file.",
+    "template": "Build a phone-friendly token bucket tuning simulator as a single HTML file. Deliver it as a downloadable .html file; if you cannot attach files, put the complete code in one code block. Use no external libraries.\n\nSCENARIO: Pick a new setting (for example a chat app's send-message API, a payments API, or a photo-upload endpoint). Write a two-sentence story about an honest app that sends in bursts and an attacker that sends constantly.\n\nENGINE: Use the code between ENGINE START and ENGINE END unchanged. You may change only the numbers in TB (SECONDS, BASE, BURST_AT, BURST, ATTACK, MAX_FALSE, MAX_ABUSE, MAX_SPIKE) to fit the scenario. Those are numbers, not engine changes.\n\nBEFORE WRITING THE PAGE, check your numbers by running the engine. Loop over every whole-number capacity from 1 to 60 and every whole-number refill rate from 1 to 10. Choose numbers so that:\n1. A very large bucket (capacity 60, refill 10) fails at least two of the three tests.\n2. A tiny bucket (capacity 1, refill 1) fails the honest test.\n3. Some combinations pass all three tests, but only a narrow range of them (roughly 5 to 25 combinations), and passing needs a sensible capacity AND a sensible refill rate, not just one of them.\nReport how many combinations pass. Do not show this check or the answer on the page.\n\n--- ENGINE START ---\n{{ENGINE}}\n--- ENGINE END ---\n\nPAGE:\n- Mobile first, readable at 400px wide, large tap targets, works in light and dark mode.\n- Controls: a capacity slider and a refill rate slider.\n- A timeline for the honest app and one for the attacker, one bar per second, split into allowed and refused.\n- The three tests as a list, each showing Pass or Fail and its current value, plus \"X of 3 passing\".\n- One plain-language sentence saying what is going on.\n- A \"Hint\" button that nudges without giving the answer. Never show the solution."
+   }
+  },
+  {
+   "id": "quiz",
+   "label": "Quiz",
+   "kind": "quiz",
+   "questions": [
+    {
+     "q": "A bucket holds 20 tokens and refills 5 a second. It is full. A client sends 100 requests at once. How many are allowed immediately?",
+     "o": [
+      "25",
+      "5",
+      "100",
+      "20"
+     ],
+     "a": 3,
+     "why": "The bucket only has 20 tokens, so 20 requests get through. The other 80 are refused. The refill adds tokens over time, not all at once."
+    },
+    {
+     "q": "Which setting decides the long-run average rate a client can keep up?",
+     "o": [
+      "The size of each request",
+      "The capacity",
+      "The refill rate",
+      "The number of servers"
+     ],
+     "a": 2,
+     "why": "Once the bucket is empty, a client can only send as fast as tokens arrive, which is the refill rate. Capacity only decides how big a burst can be."
+    },
+    {
+     "q": "You raise the capacity but keep the refill rate the same. What changes?",
+     "o": [
+      "The biggest burst a client can send at once",
+      "Nothing",
+      "The 429 status code",
+      "The average rate allowed over time"
+     ],
+     "a": 0,
+     "why": "A bigger bucket lets a quiet client send a bigger burst. The long-run average is still set by the refill rate, so over a long time the client cannot exceed it."
+    },
+    {
+     "q": "A client has been idle for a whole hour. The bucket holds 10 tokens and refills 1 a second. How big a burst can it send now?",
+     "o": [
+      "3,600 requests",
+      "10 requests",
+      "1 request",
+      "No requests until it refills"
+     ],
+     "a": 1,
+     "why": "The bucket never holds more than its capacity, so the unused hour is not saved up. The most it can send at once is 10."
+    },
+    {
+     "q": "A fixed window allows 100 requests a minute and resets on the clock. How can a client get about 200 through in two seconds?",
+     "o": [
+      "By sending requests slowly",
+      "It cannot",
+      "By sending 100 just before the reset and 100 just after",
+      "By using several IP addresses"
+     ],
+     "a": 2,
+     "why": "The counter resets at the boundary, so a client can use the end of one window and the start of the next back to back. A token bucket refills gradually and has no such boundary."
+    },
+    {
+     "q": "An app fires 8 requests every time it opens, a few times a minute, and otherwise sends about 1 a second. Which bucket fits an honest user best?",
+     "o": [
+      "Capacity 2, refill 100",
+      "Capacity 1, refill 1",
+      "Capacity 10, refill 2",
+      "Capacity 1,000, refill 100"
+     ],
+     "a": 2,
+     "why": "Capacity 10 covers the burst of 8, and a refill of 2 a second covers the steady 1 a second with some spare to refill after a burst. Capacity 1 would refuse the burst, and the huge buckets would let abuse through."
+    }
+   ],
+   "prompt": {
+    "title": "Want more questions like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a fresh set on the token bucket.",
+    "template": "You are a system design practice coach. Topic: Rate limiting with the token bucket algorithm.\n\n{{FACTS}}\n\nRun a quiz. Ask one question at a time and wait for my answer before revealing anything. Write 4 new scenario questions, each with 4 options and exactly one correct answer. Use settings such as a chat app, a payments API, a photo-sharing site or a weather data API, with specific capacity and refill numbers in at least two questions. After each answer, say right or wrong and explain in two sentences. At the end, give my score out of 4.\n\nStart with question 1."
+   }
+  },
+  {
+   "id": "est",
+   "label": "Estimate",
+   "kind": "estimate",
+   "title": "Work it out",
+   "intro": [
+    "A bucket holds **20 tokens** and refills **5 tokens a second**. It starts full.",
+    "Work out the first four on paper. The inputs are round, so they are exact, within 5%. The last one is a true estimate, where within 2× is fine."
+   ],
+   "items": [
+    {
+     "exact": true,
+     "label": "Requests allowed at once if a client sends 100 together",
+     "unit": "requests",
+     "a": 20,
+     "work": "The bucket holds 20 tokens, so 20 requests are allowed and 80 are refused."
+    },
+    {
+     "exact": true,
+     "label": "Seconds for an empty bucket to refill completely",
+     "unit": "seconds",
+     "a": 4,
+     "work": "20 tokens ÷ 5 tokens a second = 4 seconds."
+    },
+    {
+     "exact": true,
+     "label": "Requests a second a client can sustain over a long time",
+     "unit": "per second",
+     "a": 5,
+     "work": "Once the bucket is empty, requests can only go as fast as tokens arrive, 5 a second."
+    },
+    {
+     "exact": true,
+     "label": "Most requests allowed in the first 10 seconds if the client sends nonstop",
+     "unit": "requests",
+     "a": 70,
+     "work": "Capacity + refill × time = 20 + 5 × 10 = 70 requests."
+    },
+    {
+     "label": "Separate estimate: a screen makes 6 API calls when opened, and a busy user opens it about 10 times in a minute. A sensible refill rate for an honest user",
+     "unit": "tokens a second",
+     "a": 1,
+     "work": "6 calls × 10 opens = 60 calls a minute, which is 1 a second. A limit near 1 to 2 a second fits an honest user, and a capacity of about 6 to 12 covers one open."
+    }
+   ],
+   "prompt": {
+    "title": "Want more estimates like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get fresh problems on the token bucket.",
+    "template": "You are a system design practice coach. Topic: Rate limiting with the token bucket algorithm.\n\n{{FACTS}}\n\nRun an estimation drill. Ask one problem at a time and wait for my answer before revealing anything. Write 3 new problems in settings such as a chat app, a payments API or a photo-sharing site. Give a bucket capacity and refill rate and ask me for things like requests allowed at once, seconds to refill, and the most requests allowed over a period. Where the inputs are round numbers the answer is exact and I should be within 5%. Where I have to assume or round things, within 2x counts as good. Say which kind each question is. Show your working step by step and double-check the arithmetic before replying.\n\nStart with problem 1."
+   }
+  }
+ ]
+}

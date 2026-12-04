@@ -1,0 +1,230 @@
+{
+ "title": "Learn system design by doing",
+ "tagline": "Short interactive parts: read a little, try it, check yourself, estimate the numbers. Free, and it is you against yourself.",
+ "stages": [
+  {
+   "id": "s1",
+   "title": "Foundations",
+   "topics": [
+    {
+     "id": "numbers",
+     "title": "Numbers and estimation",
+     "total": 3
+    },
+    {
+     "id": "requirements",
+     "title": "Requirements and trade-off vocabulary",
+     "total": 3
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "The request path",
+   "topics": [
+    {
+     "id": "load-balancing",
+     "title": "Load balancing",
+     "total": 3,
+     "outcome": "Spread requests across servers and keep the service up when one fails.",
+     "parts": [
+      {
+       "id": "load-balancing-1",
+       "number": 1,
+       "title": "Why balance, and the algorithms",
+       "summary": "Route requests yourself, then see how round robin, random and least connections compare.",
+       "file": "load-balancing-1.json",
+       "minutes": 10,
+       "steps": [
+        "learn",
+        "sim",
+        "quiz",
+        "est"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "caching",
+     "title": "Caching",
+     "total": 4,
+     "outcome": "Keep hot data close. See what it saves, and what it costs.",
+     "parts": [
+      {
+       "id": "caching-1",
+       "title": "Caching Lab",
+       "summary": "Learn hit rate, size and TTL, then tune a cache for an online store.",
+       "number": 1,
+       "file": "caching-1.json",
+       "minutes": 8,
+       "steps": [
+        "learn",
+        "sim",
+        "quiz",
+        "est"
+       ]
+      },
+      {
+       "id": "caching-4",
+       "number": 4,
+       "title": "Eviction and sizing",
+       "summary": "Compare FIFO, LRU and LFU through a scan and a change of trend, then size the cache.",
+       "file": "caching-4.json",
+       "minutes": 10,
+       "steps": [
+        "learn",
+        "sim",
+        "quiz",
+        "est"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cdn",
+     "title": "CDN and edge",
+     "total": 3
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Data",
+   "topics": [
+    {
+     "id": "database",
+     "title": "Choosing a database",
+     "total": 3
+    },
+    {
+     "id": "indexes",
+     "title": "Indexes",
+     "total": 3
+    },
+    {
+     "id": "replication",
+     "title": "Replication",
+     "total": 3
+    },
+    {
+     "id": "sharding",
+     "title": "Sharding",
+     "total": 3
+    },
+    {
+     "id": "hashing",
+     "title": "Consistent hashing",
+     "total": 4
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Consistency and pipelines",
+   "topics": [
+    {
+     "id": "consistency",
+     "title": "Consistency and CAP",
+     "total": 4
+    },
+    {
+     "id": "oltp-olap",
+     "title": "OLTP vs OLAP and pipelines",
+     "total": 3
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "Moving and protecting work",
+   "topics": [
+    {
+     "id": "queues",
+     "title": "Message queues and streams",
+     "total": 4,
+     "outcome": "Take slow, spiky work off the request path, and see what a queue buys you.",
+     "parts": [
+      {
+       "id": "queues-1",
+       "number": 1,
+       "title": "Why decouple",
+       "summary": "Place orders into a queue yourself, then absorb a sale-day spike with the right number of workers.",
+       "file": "queues-1.json",
+       "minutes": 10,
+       "steps": [
+        "learn",
+        "sim",
+        "quiz",
+        "est"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rate-limiting",
+     "title": "Rate limiting",
+     "total": 4,
+     "outcome": "Protect a service from floods without blocking honest users.",
+     "parts": [
+      {
+       "id": "rate-limiting-1",
+       "number": 1,
+       "title": "Why limit, and where",
+       "summary": "See one noisy client starve everyone else, then fix it with a per-client limit.",
+       "file": "rate-limiting-1.json",
+       "minutes": 8,
+       "steps": [
+        "learn",
+        "sim",
+        "quiz",
+        "est"
+       ]
+      },
+      {
+       "id": "rate-limiting-2",
+       "number": 2,
+       "title": "The token bucket",
+       "summary": "Tap a bucket yourself, then tune capacity and refill against an honest app and an attacker.",
+       "file": "rate-limiting-2.json",
+       "minutes": 10,
+       "steps": [
+        "learn",
+        "sim",
+        "quiz",
+        "est"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "object-storage",
+     "title": "Object storage",
+     "total": 3
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "Scenarios",
+   "later": true,
+   "blurb": "Teach first, then test. Each scenario is a guided walkthrough you build step by step.",
+   "items": [
+    "URL shortener",
+    "Notification system",
+    "Hospital scan platform",
+    "News feed",
+    "Chat app",
+    "Checkout slows on sale days"
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Design with AI",
+   "later": true,
+   "blurb": "Designing systems that use AI.",
+   "items": [
+    "Planned for a later release"
+   ]
+  }
+ ]
+}

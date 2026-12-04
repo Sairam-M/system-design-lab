@@ -1,0 +1,187 @@
+{
+ "title": "Token bucket",
+ "subtitle": "Honest bursts ஐ அனுமதிங்க, நீண்ட நேர rate ஐ cap பண்ணுங்க, மீதியை refuse பண்ணுங்க.",
+ "steps": [
+  {
+   "label": "Learn",
+   "blocks": [
+    {
+     "title": "“Limit” ல இருந்து ஒரு method க்கு",
+     "paras": [
+      "Part 1 ல limit ன்னா ஒரு client க்கு ஒரு number அவ்வளவு தான். நிஜ limiter எப்படி எண்றதுன்னு முடிவு பண்ணணும். ரொம்ப common ஆன method **token bucket**, நிறைய API gateways, cloud providers இதை use பண்றாங்க."
+     ]
+    },
+    {
+     "title": "Bucket",
+     "paras": [
+      "ஒவ்வொரு client க்கும் tokens வச்சிருக்கிற ஒரு bucket இருக்கு. **ஒவ்வொரு request உம் ஒரு token ஐ செலவு பண்ணும்.** Bucket காலியா இருந்தா request 429 ஓட refuse ஆகும். Tokens ஒரு சீரான rate ல திரும்ப சொட்டிட்டே வரும்.",
+      "ரெண்டு numbers இதை விவரிக்கும். **Capacity** ன்னா bucket ல எத்தனை tokens வைக்கலாம், அது தான் பெரிய burst ஐ தீர்மானிக்கும். **Refill rate** ன்னா ஒவ்வொரு second உம் எத்தனை tokens வருது, அது ஒரு client தொடர்ந்து தாக்குப்பிடிக்கக்கூடிய average rate ஐ தீர்மானிக்கும்."
+     ]
+    },
+    {
+     "title": "Try it",
+     "intro": "இந்த bucket ல 5 tokens வைக்கலாம், ஒரு second க்கு 1 refill ஆகும். முடிஞ்சவரை வேகமா tap பண்ணுங்க, அப்புறம் கொஞ்சம் காத்திருந்து திரும்ப tap பண்ணுங்க."
+    },
+    {
+     "title": "Bursts ஏன் அனுமதிக்கப்படுது",
+     "paras": [
+      "நிஜ users bursty ஆனவங்க. ஒரு app ஐ திறக்கும்போது ஒரே நேரத்துல பல requests போகும், அப்புறம் கொஞ்ச நேரம் ஒண்ணுமே இருக்காது. நிரம்பியிருக்கிற bucket அந்த burst ஐ உள்ள விடும், விடாம அனுப்புற attacker க்கு சீக்கிரமே bucket காலியா இருக்கும்.",
+      "நீண்ட நேரம் idle ஆ இருந்த client, tokens ஐ எப்பவும் சேத்து வச்சுக்க முடியாது. Bucket அதோட capacity க்கு மேல வச்சுக்காது, அதனால ஒரு மணி நேர அமைதி, ஒரு மணி நேரத்துக்கான tokens ஐ வாங்கித் தராது.",
+      "T seconds ல, ஒரு client அதிகபட்சம் உள்ள போக முடியறது **capacity + refill rate × T**."
+     ]
+    },
+    {
+     "title": "நிமிஷத்துக்கு count பண்ணா என்ன?",
+     "paras": [
+      "Fixed window counter ஒரு நிமிஷத்துக்கு 100 requests ன்னு சொல்லி, clock படி reset ஆகும். ஒரு client reset க்கு சற்று முன்னாடி 100, சற்று பின்னாடி 100 அனுப்பி, **கிட்டத்தட்ட ரெண்டு seconds ல 200 ஐ உள்ள** கொண்டு போக முடியும்.",
+      "Bucket படிப்படியா refill ஆகுறதால, பயன்படுத்தி ஏமாத்த cliff எதுவும் இல்ல. வேற methods உம் இருக்கு: leaky bucket traffic ஐ சீரான rate க்கு smooth பண்ணும், sliding window கடைசி N seconds ஐ exact ஆ எண்ணும், ஆனா அதுக்கு memory அதிகம் ஆகும்."
+     ]
+    },
+    {
+     "title": "Interview ல இப்படி சொல்லுங்க",
+     "paras": [
+      "“ஒவ்வொரு API key க்கும் token bucket use பண்ணுவேன். Capacity, app திறக்கும்போது வர்ற மாதிரியான normal bursts ஐ பாத்துக்கும், refill rate தொடர்ந்து அனுமதிக்கிற limit ஐ தீர்மானிக்கும். Fixed window மாதிரி boundary spike இதுல இல்ல, அது மலிவும் கூட, ஏன்னா ஒவ்வொரு client க்கும் ஒரு token count, ஒரு timestamp மட்டும் போதும்.”"
+     ]
+    },
+    {
+     "text": "இது எளிமையாக்கின numbers வச்ச teaching model, இன்னும் ஒரு senior engineer review பண்ணல."
+    },
+    {
+     "label": "ஒரு bucket ஐ tune பண்ணுங்க"
+    }
+   ]
+  },
+  {
+   "label": "Simulate",
+   "config": {
+    "title": "Bucket ஐ tune பண்ணுங்க",
+    "intro": [
+     "ஒரு API ஒரு நிமிஷத்துக்கு ரெண்டு clients ஐ பாக்குது. **Honest app** ஒரு second க்கு 2 requests அனுப்புது, கூட app திறக்கும்போது 10 ஓட ஒரு burst (0, 20, 40 seconds ல). **Attacker** நிறுத்தாம ஒரு second க்கு 40 அனுப்புறான். ரெண்டு பேருக்கும் ஒரே மாதிரியான ஒரு bucket ஐ set பண்ணி, மூணு tests உம் pass ஆக வைங்க."
+    ],
+    "modelNote": "எளிமையாக்கின model: நேரம் முழு seconds ஆ நகருது, ஒவ்வொரு client க்கும் தனி bucket, அது நிரம்பியே ஆரம்பிக்கும். நிஜ limiters சின்ன steps ல வேலை செய்யும், ஆனா யோசனைகள் அதே தான்.",
+    "predict": {
+     "question": "ஒரு bucket ல 10 tokens வைக்கலாம், ஒரு second க்கு 2 refill ஆகும். அது நிரம்பியிருக்கு. ஒரு client ஒரே நொடியில 30 requests அனுப்புது. உடனே எத்தனை allow ஆகும்?",
+     "opts": [
+      "30 உம்",
+      "சரியா 10",
+      "12",
+      "2 மட்டும்"
+     ],
+     "explain": "Allow ஆகுற ஒவ்வொரு request உம் ஒரு token ஐ செலவு பண்ணும், bucket ல 10 தான் வைக்க முடியும், அதனால 10 உள்ள போகும், 20 ஐ 429 ஓட refuse பண்ணுவாங்க. அதுக்கு அப்புறம் ஒரு second க்கு 2 tokens தான் refill ஆகும். Refill rate எதுவா இருந்தாலும், capacity தான் பெரிய burst. இப்போ கீழ இருக்கிற bucket ஐ tune பண்ணுங்க."
+    }
+   },
+   "prompt": {
+    "title": "இன்னொரு simulator வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா புது token bucket simulator கிடைக்கும். HTML file குடுக்கக்கூடிய chat ஐ use பண்ணுங்க."
+   }
+  },
+  {
+   "label": "Quiz",
+   "questions": [
+    {
+     "q": "ஒரு bucket ல 20 tokens வைக்கலாம், ஒரு second க்கு 5 refill ஆகும். அது நிரம்பியிருக்கு. ஒரு client ஒரே நேரத்துல 100 requests அனுப்புது. உடனே எத்தனை allow ஆகும்?",
+     "o": [
+      "25",
+      "5",
+      "100",
+      "20"
+     ],
+     "why": "Bucket ல 20 tokens தான் இருக்கு, அதனால 20 requests உள்ள போகும். மீதி 80 refuse ஆகும். Refill, tokens ஐ காலப்போக்குல சேக்கும், ஒரே நேரத்துல இல்ல."
+    },
+    {
+     "q": "ஒரு client நீண்ட நேரம் தாக்குப்பிடிக்கக்கூடிய long-run average rate ஐ எந்த setting தீர்மானிக்கும்?",
+     "o": [
+      "ஒவ்வொரு request ஓட size",
+      "Capacity",
+      "Refill rate",
+      "Servers ஓட எண்ணிக்கை"
+     ],
+     "why": "Bucket காலியானதும், tokens வர்ற வேகத்துல தான் client அனுப்ப முடியும், அது தான் refill rate. Capacity ஒரு burst எவ்வளவு பெருசா இருக்கலாம்ங்கிறதை மட்டும் தான் தீர்மானிக்கும்."
+    },
+    {
+     "q": "Refill rate ஐ அப்படியே வச்சு capacity ஐ கூட்டுறீங்க. என்ன மாறும்?",
+     "o": [
+      "ஒரு client ஒரே நேரத்துல அனுப்பக்கூடிய பெரிய burst",
+      "எதுவும் மாறாது",
+      "429 status code",
+      "நீண்ட நேரத்துல அனுமதிக்கிற average rate"
+     ],
+     "why": "பெரிய bucket, அமைதியா இருந்த client க்கு பெரிய burst அனுப்ப உதவும். Long-run average இன்னும் refill rate ஆல தான் தீர்மானிக்கப்படுது, அதனால நீண்ட நேரத்துல client அதை தாண்ட முடியாது."
+    },
+    {
+     "q": "ஒரு client முழுசா ஒரு மணி நேரம் idle ஆ இருந்தது. Bucket ல 10 tokens வைக்கலாம், ஒரு second க்கு 1 refill ஆகும். இப்போ எவ்வளவு பெரிய burst அனுப்ப முடியும்?",
+     "o": [
+      "3,600 requests",
+      "10 requests",
+      "1 request",
+      "Refill ஆகுற வரைக்கும் ஒரு request உம் இல்ல"
+     ],
+     "why": "Bucket அதோட capacity க்கு மேல வச்சுக்காது, அதனால பயன்படுத்தாத அந்த ஒரு மணி நேரம் சேமிக்கப்படாது. ஒரே நேரத்துல அதிகபட்சம் 10 தான் அனுப்ப முடியும்."
+    },
+    {
+     "q": "ஒரு fixed window நிமிஷத்துக்கு 100 requests அனுமதிக்குது, clock படி reset ஆகுது. ஒரு client எப்படி ரெண்டு seconds ல கிட்டத்தட்ட 200 ஐ உள்ள கொண்டு போக முடியும்?",
+     "o": [
+      "Requests ஐ மெதுவா அனுப்புறதால",
+      "முடியாது",
+      "Reset க்கு சற்று முன்னாடி 100, சற்று பின்னாடி 100 அனுப்புறதால",
+      "பல IP addresses பயன்படுத்துறதால"
+     ],
+     "why": "Boundary ல counter reset ஆகுறதால, ஒரு window ஓட கடைசியையும் அடுத்த window ஓட ஆரம்பத்தையும் தொடர்ந்து பயன்படுத்த முடியும். Token bucket படிப்படியா refill ஆகும், அதுல இந்த மாதிரி boundary இல்ல."
+    },
+    {
+     "q": "ஒரு app திறக்கும்போதெல்லாம் 8 requests அனுப்புது, நிமிஷத்துக்கு சில தடவை, மத்த நேரம் ஒரு second க்கு கிட்டத்தட்ட 1. ஒரு honest user க்கு எந்த bucket நல்லா பொருந்தும்?",
+     "o": [
+      "Capacity 2, refill 100",
+      "Capacity 1, refill 1",
+      "Capacity 10, refill 2",
+      "Capacity 1,000, refill 100"
+     ],
+     "why": "Capacity 10, 8 ஓட burst ஐ பாத்துக்கும், ஒரு second க்கு 2 refill, சீரான 1 ஐயும் burst க்கு அப்புறம் refill ஆக கொஞ்சம் மிச்சத்தையும் பாத்துக்கும். Capacity 1 burst ஐ refuse பண்ணிடும், பெரிய buckets abuse ஐ உள்ள விட்டுடும்."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் கேள்விகள் வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா token bucket பத்தின புது set கிடைக்கும்."
+   }
+  },
+  {
+   "label": "Estimate",
+   "title": "கணக்கு பண்ணி பாருங்க",
+   "intro": [
+    "ஒரு bucket ல **20 tokens** வைக்கலாம், ஒரு second க்கு **5 tokens** refill ஆகும். அது நிரம்பியே ஆரம்பிக்கும்.",
+    "முதல் நாலையும் paper ல கணக்கு பண்ணுங்க. Inputs round ஆ இருக்கிறதால இவை exact, 5% க்குள்ள இருக்கணும். கடைசியது உண்மையான estimate, அதுல 2× க்குள்ள இருந்தா போதும்."
+   ],
+   "items": [
+    {
+     "label": "ஒரு client ஒரே நேரத்துல 100 அனுப்பினா, உடனே allow ஆகுற requests",
+     "unit": "requests",
+     "work": "Bucket ல 20 tokens, அதனால 20 requests allow ஆகும், 80 refuse ஆகும்."
+    },
+    {
+     "label": "காலியான bucket முழுசா refill ஆக ஆகும் நேரம்",
+     "unit": "seconds",
+     "work": "20 tokens ÷ ஒரு second க்கு 5 tokens = 4 seconds."
+    },
+    {
+     "label": "நீண்ட நேரத்துல ஒரு client தாக்குப்பிடிக்கக்கூடிய requests",
+     "unit": "ஒரு second க்கு",
+     "work": "Bucket காலியானதும், tokens வர்ற வேகத்துல தான் requests போக முடியும், ஒரு second க்கு 5."
+    },
+    {
+     "label": "Client நிறுத்தாம அனுப்பினா, முதல் 10 seconds ல allow ஆகுற அதிகபட்ச requests",
+     "unit": "requests",
+     "work": "Capacity + refill × time = 20 + 5 × 10 = 70 requests."
+    },
+    {
+     "label": "தனி estimate: ஒரு screen திறக்கும்போது 6 API calls போகுது, ஒரு busy user ஒரு நிமிஷத்துல அதை கிட்டத்தட்ட 10 தடவை திறக்கிறார். ஒரு honest user க்கு பொருத்தமான refill rate",
+     "unit": "tokens / second",
+     "work": "6 calls × 10 opens = நிமிஷத்துக்கு 60 calls, அதாவது ஒரு second க்கு 1. ஒரு second க்கு 1 முதல் 2 வரை limit ஒரு honest user க்கு பொருந்தும், ஒரு open ஐ பாத்துக்க capacity கிட்டத்தட்ட 6 முதல் 12 வரை போதும்."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் estimates வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா token bucket பத்தின புது problems கிடைக்கும்."
+   }
+  }
+ ]
+}

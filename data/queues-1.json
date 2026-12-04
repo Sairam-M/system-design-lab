@@ -1,0 +1,230 @@
+{
+ "id": "queues-1",
+ "title": "Why decouple",
+ "subtitle": "Take slow, spiky work off the checkout path, and see what a queue buys you.",
+ "facts": "Treat these facts as correct:\n- A message queue sits between a producer (the part that sends work) and consumers or workers (the parts that do it). The producer puts a message on the queue and carries on without waiting; a worker takes the message later and does the work.\n- Use a queue when the user does not need the result right now (confirmation email, invoice, image resizing), when work arrives in spikes, or when the downstream service is slow or sometimes down. Use a direct call when the user needs the answer to continue (charging a card, login, a stock check shown on the page).\n- A queue absorbs a spike: messages wait in a backlog and workers drain it. Workers can be sized for the average load, not the peak. The price is delay: the work is done a little later, which is called eventual processing.\n- If a consumer is down, messages wait instead of being lost, and work resumes when it returns. Failing messages can be retried, and ones that keep failing can be moved to a dead-letter queue.\n- Most queues deliver at-least-once, so a message can arrive twice. Workers should be idempotent, meaning doing the same message twice has the same effect as doing it once.\n- A queue is one more thing to run and monitor. A backlog that keeps growing means workers are slower than arrivals. Queue depth and the age of the oldest message are the numbers to watch.\n- Backlog = (arrival rate - processing rate) x time while arrivals exceed capacity. Drain time = backlog / (processing rate - arrival rate).",
+ "steps": [
+  {
+   "id": "learn",
+   "label": "Learn",
+   "kind": "article",
+   "blocks": [
+    {
+     "type": "card",
+     "title": "The problem",
+     "paras": [
+      "You place an order on a shopping site. Behind that one button the system must charge the card, send a confirmation email, create an invoice and update the stock count.",
+      "If checkout does all of that itself, one after another, **the slowest step decides how long you wait**. If the email service is slow, you stare at a spinner. If it is down, your order fails, even though your payment went through."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "The idea: a queue",
+     "paras": [
+      "Instead of doing the slow work itself, checkout drops a note, called a **message**, on a **queue** and carries on. A separate **worker** picks up the message and does the work a moment later.",
+      "Think of the order slips on a restaurant’s ticket rail. The waiter hangs a slip and goes back to the customer. The kitchen works through the slips at its own pace. The one who sends work is the **producer**, and the one who does it is the **consumer**."
+     ]
+    },
+    {
+     "type": "widget",
+     "widget": "queue-tap",
+     "title": "Try it",
+     "intro": "Place a few orders quickly. Notice that checkout never makes you wait, and the emails go out one by one behind the scenes.",
+     "config": {
+      "every": 2
+     }
+    },
+    {
+     "type": "card",
+     "title": "What a queue gives you",
+     "subs": [
+      {
+       "h": "It absorbs spikes",
+       "p": "A sale sends ten times the usual orders. Without a queue, the extra ones fail. With one, they wait in a **backlog** and the workers drain it. You size workers for the average, not the peak."
+      },
+      {
+       "h": "It isolates failures",
+       "p": "If the email service is down for ten minutes, messages wait in the queue and are sent when it returns. The order itself was never affected."
+      },
+      {
+       "h": "It lets parts scale on their own",
+       "p": "Need more invoice capacity? Add workers for that one job. Checkout does not change."
+      }
+     ]
+    },
+    {
+     "type": "card",
+     "title": "What it costs",
+     "paras": [
+      "**Delay.** The work happens a little later, not instantly. That is fine for an email, and wrong for a payment result the customer is waiting to see.",
+      "**Duplicates.** Most queues promise **at-least-once** delivery, so a message can arrive twice, for example when a worker crashes before confirming it. The worker must be **idempotent**: doing the same message twice has the same effect as once.",
+      "**Another moving part.** The queue must be run and watched. The two numbers to watch are the queue depth and the age of the oldest message. A backlog that keeps growing means the workers are slower than the arrivals."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "Queue or direct call?",
+     "paras": [
+      "**Use a queue** when the customer does not need the result right now (email, invoice, resizing a photo), when work comes in spikes, or when the other service is slow or flaky.",
+      "**Use a direct call** when the customer needs the answer to carry on: did the card go through, is the password right, is the seat still free."
+     ]
+    },
+    {
+     "type": "soft",
+     "title": "Say it in an interview",
+     "paras": [
+      "“Checkout charges the card with a direct call, because the customer needs the result, then publishes an order-placed message. Workers send the email and create the invoice from the queue. That keeps checkout fast, absorbs sale-day spikes with a backlog instead of errors, and lets those steps fail and retry on their own. I would make the workers idempotent because delivery is at-least-once.”"
+     ]
+    },
+    {
+     "type": "note",
+     "text": "Teaching model with simplified numbers, not yet reviewed by a senior engineer."
+    },
+    {
+     "type": "next",
+     "label": "Try the spike absorber",
+     "goto": "sim"
+    }
+   ]
+  },
+  {
+   "id": "sim",
+   "label": "Simulate",
+   "kind": "activity",
+   "activity": "queue-sim",
+   "config": {
+    "title": "The sale-day spike",
+    "intro": [
+     "An online store normally gets **20 orders a second**. During a flash sale it gets **120 a second for 10 seconds**. After every order, a worker must send the email and invoice, and each worker handles **10 orders a second**. Choose how checkout passes the work on, and how many workers to run, so all three tests pass."
+    ],
+    "modelNote": "Simplified model: time moves in whole seconds, workers all run at the same speed, and the queue can hold 1,000 messages. Real queues hold far more and workers vary, but the idea is the same.",
+    "startWorkers": 4
+   },
+   "prompt": {
+    "title": "Want another simulator?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a new queue simulator. Use a chat that can give you an HTML file.",
+    "template": "Build a phone-friendly queue simulator as a single HTML file. Deliver it as a downloadable .html file; if you cannot attach files, put the complete code in one code block. Use no external libraries.\n\nSCENARIO: Pick a new setting that is NOT an online store checkout (for example a photo app resizing uploads, a food delivery app sending receipts, or a ticketing site during a sale). Write a two-sentence story about a traffic spike and a slow downstream step.\n\nENGINE: Use the code between ENGINE START and ENGINE END unchanged. You may change only the numbers in Q (SECONDS, BASE, SPIKE_FROM, SPIKE_TO, SPIKE, PER_WORKER, QMAX, BUDGET, MAX_WAIT, MAX_LOST) to fit the scenario. Those are numbers, not engine changes.\n\nBEFORE WRITING THE PAGE, check your numbers by running the engine. Loop over both modes ('direct' and 'queue') and every whole-number worker count from 1 to 16. Choose numbers so that:\n1. Direct mode never passes all three tests.\n2. Queue mode passes all three tests for a narrow range of worker counts (roughly 3 to 7), and fails below that range because of delay or overflow and above it because of the budget.\n3. Direct mode only avoids losing orders at a worker count that is over the budget.\nReport which combinations pass. Do not show this check or the answer on the page.\n\n--- ENGINE START ---\n{{ENGINE}}\n--- ENGINE END ---\n\nPAGE:\n- Mobile first, readable at 400px wide, large tap targets, works in light and dark mode.\n- Controls: a Direct call or Queue choice, and a workers slider.\n- A timeline of arrivals each second split into handled and lost, and in queue mode a second timeline of the backlog.\n- The three tests as a list, each showing Pass or Fail and its current value, plus \"X of 3 passing\".\n- One plain-language sentence saying what is going on.\n- A \"Hint\" button that nudges without giving the answer. Never show the solution."
+   }
+  },
+  {
+   "id": "quiz",
+   "label": "Quiz",
+   "kind": "quiz",
+   "questions": [
+    {
+     "q": "After checkout, the store sends a confirmation email. Queue or direct call?",
+     "o": [
+      "Queue it",
+      "Direct call"
+     ],
+     "a": 0,
+     "why": "The customer does not need to wait for the email. Putting it on a queue keeps checkout fast, and if the email service is slow or down the message simply waits."
+    },
+    {
+     "q": "The checkout page must show whether the card payment succeeded. Queue or direct call?",
+     "o": [
+      "Queue it",
+      "Direct call"
+     ],
+     "a": 1,
+     "why": "The customer is waiting for that answer to carry on, so it needs a direct call. A queue would only add delay. What happens after the payment, such as the invoice, can go on a queue."
+    },
+    {
+     "q": "A user uploads a photo and the app must make five smaller versions of it. Queue or direct call?",
+     "o": [
+      "Direct call",
+      "Queue it"
+     ],
+     "a": 1,
+     "why": "Resizing is slow and the user does not need the thumbnails this second. A queue lets uploads return fast, and a spike of uploads becomes a backlog instead of errors."
+    },
+    {
+     "q": "The product page shows “In stock” or “Sold out” as the page loads. Queue or direct call?",
+     "o": [
+      "Direct call",
+      "Queue it"
+     ],
+     "a": 0,
+     "why": "It is a quick read that the page needs right now to render. Putting it on a queue would leave the page with nothing to show."
+    },
+    {
+     "q": "A worker sends an email, then crashes before telling the queue it is done. The queue delivers the message again. What protects the customer from two emails?",
+     "o": [
+      "A bigger queue",
+      "Making the worker idempotent, for example by checking whether the email was already sent",
+      "Never retrying any message",
+      "Turning off the queue"
+     ],
+     "a": 1,
+     "why": "Most queues deliver at-least-once, so duplicates are normal. An idempotent worker checks whether the work was already done, so doing it twice has the same effect as once."
+    },
+    {
+     "q": "The queue depth has grown all afternoon on a normal day and never comes down. What does that tell you?",
+     "o": [
+      "Workers are slower than the arrival rate, so add workers or make them faster",
+      "The queue is working perfectly",
+      "The network is too fast",
+      "Messages are too small"
+     ],
+     "a": 0,
+     "why": "A backlog that keeps growing means messages arrive faster than they are processed. A queue absorbs a spike, but it cannot hide a permanent shortfall in capacity."
+    }
+   ],
+   "prompt": {
+    "title": "Want more questions like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a fresh set on message queues.",
+    "template": "You are a system design practice coach. Topic: Message queues (why decouple).\n\n{{FACTS}}\n\nRun a quiz. Ask one question at a time and wait for my answer before revealing anything. Write 4 new scenario questions. Make two of them \"queue or direct call?\" questions about a specific step in a flow (a food delivery app, a ride-booking app, a photo-sharing site, a ticketing site), and two about trade-offs such as duplicates, backlog or a consumer being down. Each has exactly one correct answer. After each answer, say right or wrong and explain in two sentences. At the end, give my score out of 4.\n\nStart with question 1."
+   }
+  },
+  {
+   "id": "est",
+   "label": "Estimate",
+   "kind": "estimate",
+   "title": "Work it out",
+   "intro": [
+    "After every order, a service must send an email and create an invoice. A worker handles **50 messages a second**. Normal traffic is **1,000,000 messages an hour**.",
+    "Work out the numbers on paper, then type them. Three have round inputs, so they are exact, within 5%. Two need rounding or an assumption, so within 2× is fine."
+   ],
+   "items": [
+    {
+     "exact": true,
+     "label": "Messages a second on average",
+     "unit": "per second",
+     "a": 278,
+     "work": "1,000,000 ÷ 3,600 seconds = about 278 messages a second."
+    },
+    {
+     "label": "Workers needed to keep up with that average (round up)",
+     "unit": "workers",
+     "a": 6,
+     "work": "278 ÷ 50 = 5.6, so you need 6 workers. Rounding up leaves a little spare."
+    },
+    {
+     "exact": true,
+     "label": "A spike of 5,000 messages a second lasts 60 seconds, and you run 10 workers (500 a second). Messages in the backlog at the end of the spike",
+     "unit": "messages",
+     "a": 270000,
+     "work": "Each second 5,000 arrive and 500 are handled, so the backlog grows by 4,500 a second. 4,500 × 60 = 270,000 messages."
+    },
+    {
+     "exact": true,
+     "label": "Traffic then returns to 278 a second. Minutes to drain that backlog with the same 10 workers",
+     "unit": "minutes",
+     "a": 20.3,
+     "work": "Workers do 500 a second and 278 arrive, so the backlog shrinks by 222 a second. 270,000 ÷ 222 = about 1,216 seconds, which is about 20 minutes."
+    },
+    {
+     "label": "Assume each message takes about 2 KB. Memory the 270,000-message backlog needs",
+     "unit": "MB",
+     "a": 540,
+     "work": "270,000 × 2 KB = 540,000 KB, which is about 540 MB. It is a rough figure, but it shows a queue needs real storage to absorb a big spike."
+    }
+   ],
+   "prompt": {
+    "title": "Want more estimates like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get fresh problems on message queues.",
+    "template": "You are a system design practice coach. Topic: Message queues (why decouple).\n\n{{FACTS}}\n\nRun an estimation drill. Ask one problem at a time and wait for my answer before revealing anything. Write 3 new problems in settings such as a food delivery app, a photo-sharing site or a ticketing site. Give raw numbers (messages per hour, messages per second a worker handles, a spike rate and its length) and ask me for messages per second, workers needed, backlog after a spike, and time to drain it. Where the inputs are round numbers the answer is exact and I should be within 5%. Where I have to assume or round things, within 2x counts as good. Say which kind each question is. Show your working step by step and double-check the arithmetic before replying.\n\nStart with problem 1."
+   }
+  }
+ ]
+}

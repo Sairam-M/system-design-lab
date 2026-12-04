@@ -1,0 +1,131 @@
+{
+ "title": "செஞ்சு பாத்து system design கத்துக்கலாம்",
+ "tagline": "சின்ன சின்ன interactive parts: கொஞ்சம் படிங்க, செஞ்சு பாருங்க, உங்களையே check பண்ணுங்க, numbers ஐ estimate பண்ணுங்க. இலவசம், நீங்க உங்ககூடவே தான் போட்டி.",
+ "stages": [
+  {
+   "title": "அடிப்படைகள்",
+   "topics": [
+    {
+     "title": "Numbers மற்றும் estimation"
+    },
+    {
+     "title": "Requirements மற்றும் trade-off வார்த்தைகள்"
+    }
+   ]
+  },
+  {
+   "title": "Request போகும் பாதை",
+   "topics": [
+    {
+     "title": "Load balancing",
+     "outcome": "Requests ஐ servers முழுக்க பரப்பி, ஒரு server விழுந்தாலும் service ஐ தொடர்ந்து ஓட வைங்க.",
+     "parts": [
+      {
+       "title": "ஏன் balance பண்ணணும், algorithms",
+       "summary": "Requests ஐ நீங்களே route பண்ணி, அப்புறம் round robin, random, least connections எப்படி ஒப்பிடுதுன்னு பாருங்க."
+      }
+     ]
+    },
+    {
+     "title": "Caching",
+     "outcome": "அடிக்கடி தேவைப்படுற data ஐ பக்கத்துலயே வைங்க. அதால என்ன மிச்சம், என்ன செலவுன்னு பாருங்க.",
+     "parts": [
+      {
+       "title": "Caching Lab",
+       "summary": "Hit rate, size, TTL கத்துக்கிட்டு, ஒரு online store க்கு cache ஐ tune பண்ணுங்க."
+      },
+      {
+       "title": "Eviction மற்றும் sizing",
+       "summary": "Scan உம் trend மாற்றமும் வரும்போது FIFO, LRU, LFU ஐ ஒப்பிட்டு, அப்புறம் cache ஐ size பண்ணுங்க."
+      }
+     ]
+    },
+    {
+     "title": "CDN மற்றும் edge"
+    }
+   ]
+  },
+  {
+   "title": "Data",
+   "topics": [
+    {
+     "title": "Database தேர்வு"
+    },
+    {
+     "title": "Indexes"
+    },
+    {
+     "title": "Replication"
+    },
+    {
+     "title": "Sharding"
+    },
+    {
+     "title": "Consistent hashing"
+    }
+   ]
+  },
+  {
+   "title": "Consistency மற்றும் pipelines",
+   "topics": [
+    {
+     "title": "Consistency மற்றும் CAP"
+    },
+    {
+     "title": "OLTP vs OLAP மற்றும் pipelines"
+    }
+   ]
+  },
+  {
+   "title": "Work ஐ நகர்த்தி பாதுகாக்கிறது",
+   "topics": [
+    {
+     "title": "Message queues மற்றும் streams",
+     "outcome": "மெதுவான, திடீர்னு கூடுற வேலையை request பாதையில இருந்து எடுத்துட்டு, queue என்ன தருதுன்னு பாருங்க.",
+     "parts": [
+      {
+       "title": "ஏன் decouple பண்ணணும்",
+       "summary": "நீங்களே orders ஐ ஒரு queue ல போட்டு பாருங்க, அப்புறம் சரியான workers எண்ணிக்கையோட sale நாள் spike ஐ சமாளிங்க."
+      }
+     ]
+    },
+    {
+     "title": "Rate limiting",
+     "outcome": "Service ஐ flood ல இருந்து காப்பாத்துங்க, ஆனா நல்ல users ஐ block பண்ணாதீங்க.",
+     "parts": [
+      {
+       "title": "ஏன் limit பண்ணணும், எங்க",
+       "summary": "ஒரு noisy client மத்த எல்லாரையும் பட்டினி போடுறதை பாருங்க, அப்புறம் per-client limit போட்டு சரி பண்ணுங்க."
+      },
+      {
+       "title": "Token bucket",
+       "summary": "ஒரு bucket ஐ நீங்களே tap பண்ணி பாருங்க, அப்புறம் honest app க்கும் attacker க்கும் எதிரா capacity, refill ஐ tune பண்ணுங்க."
+      }
+     ]
+    },
+    {
+     "title": "Object storage"
+    }
+   ]
+  },
+  {
+   "title": "Scenarios",
+   "blurb": "முதல்ல சொல்லிக்கொடுத்து, அப்புறம் test பண்ணுவோம். ஒவ்வொரு scenario உம் step by step நீங்களே கட்டுற guided walkthrough.",
+   "items": [
+    "URL shortener",
+    "Notification system",
+    "Hospital scan platform",
+    "News feed",
+    "Chat app",
+    "Sale நாள்ல checkout மெதுவாகுது"
+   ]
+  },
+  {
+   "title": "AI வச்சு design",
+   "blurb": "AI பயன்படுத்துற systems ஐ design பண்றது.",
+   "items": [
+    "அடுத்த release ல வரும்"
+   ]
+  }
+ ]
+}

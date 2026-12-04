@@ -1,0 +1,216 @@
+{
+ "title": "Caching",
+ "subtitle": "அடிக்கடி தேவைப்படுற data ஐ பக்கத்துலயே வைங்க. அதால என்ன மிச்சம், என்ன செலவுன்னு பாருங்க.",
+ "steps": [
+  {
+   "label": "Learn",
+   "blocks": [
+    {
+     "title": "அடிப்படை யோசனை",
+     "paras": [
+      "அடிக்கடி படிக்கிற data ஓட copy ஐ, original ஐ விட சீக்கிரம் போய் எடுக்கக்கூடிய இடத்துல வைக்கிறது தான் cache. உங்க வீட்டு fridge ஐயும், ஊரோட மறுபக்கத்துல இருக்கிற supermarket ஐயும் நினைச்சு பாருங்க. Supermarket ல தான் வாங்குறீங்க, ஆனா பெரும்பாலான சாப்பாடு fridge ல இருந்தே வந்துடுது.",
+      "ஒவ்வொரு request உம் ரெண்டு விதத்துல ஒண்ணுல முடியும். **Hit** ன்னா cache ல இருந்தே answer கிடைச்சுடும். **Miss** ன்னா request database வரைக்கும் போகும், அப்புறம் அடுத்த தடவைக்காக answer ஐ cache ல copy பண்ணி வச்சுப்பாங்க."
+     ]
+    },
+    {
+     "title": "Hit rate ஏன் தோணுறதை விட முக்கியம்",
+     "intro": "Hit rate ஐ slide பண்ணி, ஒவ்வொரு 100 reads லயும் database எவ்வளவு handle பண்ணணும்னு பாருங்க."
+    },
+    {
+     "title": "மூணு knobs",
+     "subs": [
+      {
+       "h": "Size",
+       "p": "பெரிய cache நிறைய வச்சுக்கும், அதனால நிறைய reads hit ஆகும். ஆனா memory க்கு காசு ஆகும், அதோட returns குறைஞ்சுட்டே போகும்: முதல் சில gigabytes தான் ரொம்ப hot ஆன data ஐ பிடிக்கும்."
+      },
+      {
+       "h": "TTL (time to live)",
+       "p": "ஒரு copy ஐ தூக்கி போடுறதுக்கு முன்னாடி எவ்வளவு நேரம் நம்பலாம்ங்கிறது. Short TTL ன்னா data fresh ஆ இருக்கும், ஆனா miss அதிகம் வரும். Long TTL ன்னா hit அதிகம், ஆனா பழைய data தெரியும்."
+      },
+      {
+       "h": "Eviction",
+       "p": "Cache நிறைஞ்சுட்டா ஏதாவது ஒண்ணை வெளிய தூக்கணும். LRU (least recently used) ன்னா, ரொம்ப நேரமா யாருமே கேக்காததை எடுத்துடும். சின்ன set of items மட்டும் popular ஆ இருக்கிற traffic க்கு இது பொருந்தும்."
+      }
+     ]
+    },
+    {
+     "title": "Trade-off",
+     "paras": [
+      "**கிடைக்கிறது:** குறைஞ்ச latency, ரொம்ப லேசான database.",
+      "**கொடுக்கிறது:** memory க்கு காசு, கொஞ்சம் stale ஆன data ஐ ஏத்துக்கணும், cache இப்போ system சார்ந்திருக்கிற ஒரு புது dependency. அது காலியா restart ஆச்சுன்னா எல்லா reads உம் ஒரே நேரத்துல database மேல விழும்.",
+      "மாறுறதை விட அதிகமா படிக்கப்படுற data ஐ cache பண்ணுங்க: product pages, profiles, config. எப்பவும் exact ஆ இருக்கணும்கிற data ல கவனம், உதாரணத்துக்கு transfer நடக்கும்போது account balance."
+     ]
+    },
+    {
+     "title": "Interview ல இப்படி சொல்லுங்க",
+     "paras": [
+      "“Reads, writes ஐ விட கிட்டத்தட்ட நாலு மடங்கு அதிகம், data உம் skewed. அதனால database க்கு முன்னாடி short TTL, LRU eviction வச்ச cache போடுவேன். Hot set ஐ வச்சுக்கிற அளவுக்கு size பண்ணுவேன், hit rate ஐ கவனிப்பேன், cold start க்கும் plan பண்ணுவேன்.”"
+     ]
+    },
+    {
+     "text": "இது எளிமையாக்கின numbers வச்ச teaching model, இன்னும் ஒரு senior engineer review பண்ணல."
+    },
+    {
+     "label": "Simulator ல try பண்ணுங்க"
+    }
+   ]
+  },
+  {
+   "label": "Simulate",
+   "config": {
+    "title": "Load ல இருக்கிற Product page",
+    "intro": [
+     "ஒரு online store ல **20 million products** இருக்கு. Peak ல **ஒரு second க்கு 5,000 requests** வருது, அதுல 80% reads. Database ஒரு second க்கு **3,000** queries handle பண்ணும். நாலு tests உம் pass ஆகுற மாதிரி cache ஐ set பண்ணுங்க."
+    ],
+    "modelNote": "இங்க வர்ற hit rate ஒரு எளிமையாக்கின model ல இருந்து வருது, அளந்து எடுத்தது இல்ல. Cache size கூடும்போது அது கூடும், ஆனா returns குறையும். TTL குறுகினா hit rate குறையும். நிஜத்துல hit rate ஐ live traffic ல இருந்து தான் அளப்பாங்க.",
+    "gbNote": "மொத்த catalogue 100 GB. Memory க்கு மாசம் ஒரு GB க்கு கிட்டத்தட்ட ₹400 ஆகும்.",
+    "ttls": [
+     [
+      null,
+      "10 s"
+     ],
+     [
+      null,
+      "30 s"
+     ],
+     [
+      null,
+      "1 min"
+     ],
+     [
+      null,
+      "2 min"
+     ],
+     [
+      null,
+      "5 min"
+     ],
+     [
+      null,
+      "15 min"
+     ],
+     [
+      null,
+      "1 hour"
+     ]
+    ],
+    "traffic": [
+     [
+      null,
+      "5,000 (target)"
+     ],
+     [
+      null,
+      "8,000 (sale நாள்)"
+     ]
+    ],
+    "ttlLimitText": "2 min",
+    "labels": {
+     "ttl": "Price மாற்றம் 2 நிமிஷத்துக்குள்ள தெரியணும்"
+    },
+    "predict": {
+     "opts": [
+      "இன்னும் overload தான், 100% க்கு மேல",
+      "கிட்டத்தட்ட 40%",
+      "கிட்டத்தட்ட 73%",
+      "10% க்கும் கீழ"
+     ]
+    },
+    "saleTitle": "Sale நாள்: இதுக்கு solution இருக்கா?",
+    "saleQuestion": "Traffic ஐ ஒரு second க்கு 8,000 ஆ மாத்தி, நாலு tests உம் pass ஆகுற மாதிரி முயற்சி பண்ணுங்க. போதுமான அளவு explore பண்ணதுக்கு அப்புறம், உங்க முடிவை சொல்லுங்க."
+   },
+   "prompt": {
+    "title": "இன்னொரு simulator வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா caching பத்தின புது simulator கிடைக்கும். HTML file குடுக்கக்கூடிய chat ஐ use பண்ணுங்க."
+   }
+  },
+  {
+   "label": "Quiz",
+   "questions": [
+    {
+     "q": "இதுல எந்த data ஐ cache பண்றது ரொம்ப நல்லது?",
+     "o": [
+      "Money transfer நடக்கும்போது படிக்கிற account balance",
+      "ஒரு edit க்கு ஆயிரக்கணக்கான தடவை படிக்கப்படுற product descriptions",
+      "ஒரு தடவை மட்டும் use ஆகுற login codes",
+      "அரிதா படிக்கப்படுற audit logs"
+     ],
+     "why": "மாறுறதை விட அதிகமா படிக்கப்படுற data ல தான் caching பலன் தரும். Balance எப்பவும் exact ஆ இருக்கணும், one-time codes ஒரு தடவை தான் use ஆகும், அரிதா படிக்கிற logs க்கு hits வரவே வராது."
+    },
+    {
+     "q": "உங்க hit rate 90% ல இருந்து 80% ஆ குறையுது. Database க்கு வர்ற reads எண்ணிக்கைக்கு என்ன ஆகும்?",
+     "o": [
+      "10% கூடும்",
+      "ரெண்டு மடங்காகும்",
+      "மூணு மடங்காகும்",
+      "கிட்டத்தட்ட அதே தான்"
+     ],
+     "why": "Misses, reads ல 10% ல இருந்து 20% ஆயிடுது. Hit rate ல சின்னதா தெரியுற குறைவு database load ஐ இரட்டிப்பாக்கிடும், அதனாலதான் teams இதை நெருக்கமா கவனிப்பாங்க."
+    },
+    {
+     "q": "Price மாற்றங்கள் ஒரு நிமிஷத்துக்குள்ள தெரியணும், ஆனாலும் cache வேணும். எது நல்லா பொருந்தும்?",
+     "o": [
+      "ஒரு மணி நேர TTL",
+      "Prices ஐ எப்பவுமே cache பண்ணாதீங்க",
+      "60 seconds அல்லது அதுக்கு குறைவான TTL, இல்லன்னா price எழுதும்போதே cache ல இருக்கிற copy ஐ நீக்கிடுறது",
+      "பெரிய cache"
+     ],
+     "why": "Freshness ஐ TTL அல்லது write ஆகும்போது invalidate பண்றது தான் தீர்மானிக்கும். Size data ஐ fresh ஆக்காது, cache பண்ணவே மாட்டேன்னு சொன்னா அதோட பலனையே விட்டுடுவீங்க."
+    },
+    {
+     "q": "Deploy க்கு அப்புறம் cache காலியா restart ஆகி database விழுந்துடுது. எது சிறந்த fix?",
+     "o": [
+      "இன்னும் நிறைய application servers சேக்கிறது",
+      "Traffic அனுப்பறதுக்கு முன்னாடி cache ஐ warm பண்றது, duplicate misses ஐ ஒரே query ஆ சேக்கிறது",
+      "TTL ஐ ஒரு நாளா ஏத்துறது",
+      "Cache ஐ சின்னதாக்கிறது"
+     ],
+     "why": "Cold cache எல்லா reads ஐயும் ஒரே நேரத்துல database க்கு அனுப்பும். முதல்ல warm பண்ணி, duplicate misses ஐ collapse பண்ணா database பாதுகாப்பா இருக்கும். App servers கூட்டுனா இன்னும் அதிகமான queries தான் போகும்."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் கேள்விகள் வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா caching பத்தின புது set கிடைக்கும்."
+   }
+  },
+  {
+   "label": "Estimate",
+   "title": "நீங்களே estimate பண்ணுங்க",
+   "intro": [
+    "ஒரு online store ல **20 million products** இருக்கு, ஒண்ணு கிட்டத்தட்ட **5 KB**. Peak ல **ஒரு second க்கு 5,000 requests**, **80% reads**. Products ல கிட்டத்தட்ட **20%** தான் reads ல **80%** ஐ இழுக்குது.",
+    "இதை paper ல இல்லன்னா மனசுக்குள்ளயே கணக்கு பண்ணி, உங்க numbers ஐ type பண்ணுங்க. Inputs round ஆ இருக்கிறதால இவை exact, 5% க்குள்ள இருக்கணும்."
+   ],
+   "items": [
+    {
+     "label": "மொத்த catalogue size",
+     "unit": "GB",
+     "work": "20 million products × 5 KB = 100,000,000 KB, அதாவது 100 GB."
+    },
+    {
+     "label": "Cache பண்ண வேண்டிய hot set (busy ஆன 20%)",
+     "unit": "GB",
+     "work": "100 GB ல 20% = 20 GB. இந்த busy பகுதியை மட்டும் cache பண்ணாலே reads ல கிட்டத்தட்ட 80% ஐ serve பண்ணிடலாம்."
+    },
+    {
+     "label": "Peak ல read requests",
+     "unit": "ஒரு second க்கு",
+     "work": "ஒரு second க்கு 5,000 requests × 80% reads = ஒரு second க்கு 4,000 reads."
+    },
+    {
+     "label": "90% hit rate இருக்கும்போது database க்கு வர்ற reads",
+     "unit": "ஒரு second க்கு",
+     "work": "90% hit rate ன்னா 10% miss: 4,000 × 10% = ஒரு second க்கு 400 reads database க்கு வருது."
+    },
+    {
+     "label": "மொத்த database queries (அந்த misses + எல்லா writes)",
+     "unit": "ஒரு second க்கு",
+     "work": "அந்த 400 உடன் எல்லா writes: 5,000 × 20% = 1,000. சேர்த்து ஒரு second க்கு 1,400 queries, database handle பண்ற 3,000 க்கு கீழ."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் estimates வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா caching பத்தின புது problems கிடைக்கும்."
+   }
+  }
+ ]
+}

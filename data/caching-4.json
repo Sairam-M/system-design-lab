@@ -1,0 +1,241 @@
+{
+ "id": "caching-4",
+ "title": "Eviction and sizing",
+ "subtitle": "Decide what leaves a full cache, and how big the cache needs to be.",
+ "facts": "Treat these facts as correct:\n- A cache holds a limited number of items. When it is full and a new item must be added, an eviction policy chooses which existing item to remove. Eviction is different from TTL expiry: TTL removes an item because it is too old, eviction removes one because the cache is full.\n- FIFO (first in, first out) evicts the item that has been in the cache longest, regardless of how often it is used. It is simple but can remove a popular item just because it arrived early.\n- LRU (least recently used) evicts the item whose last use was longest ago. It is the common default and works well when recently used items are likely to be used again.\n- LFU (least frequently used) evicts the item with the fewest uses. It protects consistently popular items, but an item that was popular long ago keeps a high count and can stay too long, so real systems add ageing or decay.\n- Scan pollution: a one-time scan over many items (a nightly export, a crawler) makes every scanned item look recently used, so LRU fills the cache with items nobody will ask for again and pushes out the popular ones. Remedies: bypass the cache for bulk reads, use an admission policy such as TinyLFU, or use a policy such as 2Q or segmented LRU.\n- Sizing: hit rate rises quickly until the cache holds the hot set (the working set that serves most requests), then gains shrink (diminishing returns) while memory cost keeps growing. Pick the size where the extra hits no longer justify the memory, and watch the hit rate in production.\n- Cache size is limited by memory budget. Doubling a cache that already holds the hot set adds little.",
+ "steps": [
+  {
+   "id": "learn",
+   "label": "Learn",
+   "kind": "article",
+   "blocks": [
+    {
+     "type": "card",
+     "title": "The problem",
+     "paras": [
+      "A cache is small on purpose, because memory is expensive. So sooner or later it is full, and a new item arrives. **Something has to leave.**",
+      "The rule that decides what leaves is the **eviction policy**. A good one throws out items nobody will ask for again. A bad one throws out your most popular items and sends their requests back to the database."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "Eviction is not expiry",
+     "paras": [
+      "You met **TTL** in the first caching part: an item is removed because it is too old. **Eviction** is different: an item is removed because the cache is full, however fresh it is. A cache can do both at once."
+     ]
+    },
+    {
+     "type": "widget",
+     "widget": "evict-tap",
+     "title": "Try it",
+     "intro": "This cache holds 3 items. Request A, B and C, then request A again, then D. Which one leaves? Switch the policy and try the same taps.",
+     "config": {}
+    },
+    {
+     "type": "card",
+     "title": "Three common policies",
+     "subs": [
+      {
+       "h": "FIFO (first in, first out)",
+       "p": "Removes the item that has been in the cache longest. Simple, but it ignores use: a popular item is removed just because it arrived early."
+      },
+      {
+       "h": "LRU (least recently used)",
+       "p": "Removes the item whose last use was longest ago. The usual default, because something used recently is likely to be used again soon."
+      },
+      {
+       "h": "LFU (least frequently used)",
+       "p": "Removes the item used the fewest times. It protects items that are popular all the time. Its weakness: something popular last month keeps a high count and can hang around long after people stopped asking for it."
+      }
+     ]
+    },
+    {
+     "type": "card",
+     "title": "The trap: scan pollution",
+     "paras": [
+      "Once a night a job reads every product once for an export. To LRU, each of those products was just used, so they all look important. They fill the cache and push the real favourites out, even though nobody will ask for those products again.",
+      "The usual fixes are to **bypass the cache** for bulk reads, or to use a smarter policy that only lets an item in once it has proved itself, such as TinyLFU or 2Q."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "How big should it be?",
+     "paras": [
+      "Hit rate climbs fast until the cache holds the **hot set**, the small group of items that serve most requests. After that, each extra gigabyte adds a little and costs the same as the first. This is **diminishing returns**.",
+      "So the aim is not the biggest cache you can afford. Find where the curve flattens, then watch the real hit rate in production and adjust."
+     ]
+    },
+    {
+     "type": "soft",
+     "title": "Say it in an interview",
+     "paras": [
+      "“I would start with LRU, size the cache to hold the hot set, which I would find from the hit rate against size curve, and set TTLs separately for freshness. To stop a bulk job polluting the cache, I would have it bypass the cache, or use an admission policy like TinyLFU. I would watch hit rate and eviction rate in production.”"
+     ]
+    },
+    {
+     "type": "note",
+     "text": "Teaching model with simplified numbers, not yet reviewed by a senior engineer."
+    },
+    {
+     "type": "next",
+     "label": "Enter the eviction arena",
+     "goto": "sim"
+    }
+   ]
+  },
+  {
+   "id": "sim",
+   "label": "Simulate",
+   "kind": "activity",
+   "activity": "evict-sim",
+   "config": {
+    "title": "The eviction arena",
+    "intro": [
+     "A shop gets requests for a few popular products. Then a nightly job reads 60 different products once each. Afterwards the popular products change to a new set. Choose an eviction policy and a cache size so all four tests pass."
+    ],
+    "modelNote": "Simplified model: 260 requests, 8 popular products at first and 8 different ones later, a cache that holds a few to sixteen items, and one request at a time. Real caches see millions of requests, but the same patterns appear."
+   },
+   "prompt": {
+    "title": "Want another simulator?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a new eviction simulator. Use a chat that can give you an HTML file.",
+    "template": "Build a phone-friendly cache eviction simulator as a single HTML file. Deliver it as a downloadable .html file; if you cannot attach files, put the complete code in one code block. Use no external libraries.\n\nSCENARIO: Pick a new setting that is NOT an online store (for example a news site, a map tile service, or a music app). Write a two-sentence story about popular items, a one-time bulk read (a scan), and a change in what is popular.\n\nENGINE: Use the code between ENGINE START and ENGINE END unchanged. You may change only the numbers in EV (A_END, SCAN_END, TOTAL, SEED, W, MIN_ALL, MIN_SCAN, MIN_TREND, MAX_SIZE) to fit the scenario. Those are numbers, not engine changes.\n\nBEFORE WRITING THE PAGE, check your numbers by running the engine. Loop over the policies 'fifo', 'lru' and 'lfu' and every whole-number size from 2 to 16. Choose numbers so that:\n1. FIFO never passes all four tests within the size budget.\n2. LRU fails the scan test within the size budget.\n3. LFU passes all four tests for a small range of sizes (about three), and fails smaller sizes.\nReport which combinations pass. Do not show this check or the answer on the page.\n\n--- ENGINE START ---\n{{ENGINE}}\n--- ENGINE END ---\n\nPAGE:\n- Mobile first, readable at 400px wide, large tap targets, works in light and dark mode.\n- Controls: a policy choice (FIFO, LRU, LFU) and a cache size slider.\n- Show what is in the cache at the end of the scan, marking popular items and one-time items differently.\n- A small bar chart of the overall hit rate at every size for the chosen policy, with the current size highlighted.\n- The four tests as a list, each showing Pass or Fail and its current value, plus \"X of 4 passing\".\n- One plain-language sentence saying what is going on.\n- A \"Hint\" button that nudges without giving the answer. Never show the solution."
+   }
+  },
+  {
+   "id": "quiz",
+   "label": "Quiz",
+   "kind": "quiz",
+   "questions": [
+    {
+     "q": "A cache with 3 slots holds A (used 1 minute ago), B (used 10 minutes ago) and C (used 30 seconds ago). A new item D arrives. Under LRU, which one is evicted?",
+     "o": [
+      "A",
+      "C",
+      "B",
+      "None, the cache grows"
+     ],
+     "a": 2,
+     "why": "LRU removes the item whose last use was longest ago. B was used 10 minutes ago, so B goes. A cache with a fixed size does not grow."
+    },
+    {
+     "q": "Why can FIFO be a poor eviction policy?",
+     "o": [
+      "It removes the oldest entry even if it is the most popular one",
+      "It uses too much CPU",
+      "It never evicts anything",
+      "It only works with a TTL"
+     ],
+     "a": 0,
+     "why": "FIFO looks only at when an item arrived, not how often it is used. A very popular item that arrived early is removed just because it is the oldest."
+    },
+    {
+     "q": "A nightly export reads millions of rows once, and afterwards the cache hit rate on the website drops for an hour. What is the best fix?",
+     "o": [
+      "Make the cache smaller",
+      "Increase every TTL to a week",
+      "Switch to FIFO",
+      "Have the export bypass the cache, or use an admission policy such as TinyLFU"
+     ],
+     "a": 3,
+     "why": "The scan filled the cache with items nobody will ask for again and pushed the popular ones out. Letting bulk reads bypass the cache, or admitting an item only after it proves popular, protects the hot set."
+    },
+    {
+     "q": "An article was very popular last month but nobody reads it now, and it still sits in an LFU cache while newer articles struggle to get in. What is missing?",
+     "o": [
+      "A bigger database",
+      "Ageing, so old counts fade over time",
+      "A load balancer",
+      "More replicas"
+     ],
+     "a": 1,
+     "why": "LFU keeps the high count the article earned long ago, so it can stay too long. Adding ageing or decay lets old popularity fade, so new favourites can replace it."
+    },
+    {
+     "q": "Doubling a cache from 10 GB to 20 GB raises the hit rate only from 92% to 93%. What does that suggest?",
+     "o": [
+      "The cache should be doubled again",
+      "The cache is broken",
+      "The hot set already fits, so extra memory buys little",
+      "The TTL is too short"
+     ],
+     "a": 2,
+     "why": "Once the hot set fits, gains shrink: diminishing returns. The extra 10 GB costs the same as the first 10 but adds one point of hit rate, so it is probably not worth it."
+    },
+    {
+     "q": "A cache has plenty of free memory, yet an entry disappears after 5 minutes. What removed it?",
+     "o": [
+      "LRU eviction",
+      "Scan pollution",
+      "FIFO eviction",
+      "TTL expiry"
+     ],
+     "a": 3,
+     "why": "Eviction only happens when the cache is full. An entry that goes away while there is free space was removed by its TTL, because it grew too old."
+    }
+   ],
+   "prompt": {
+    "title": "Want more questions like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a fresh set on eviction and sizing.",
+    "template": "You are a system design practice coach. Topic: Caching (eviction and sizing).\n\n{{FACTS}}\n\nRun a quiz. Ask one question at a time and wait for my answer before revealing anything. Write 4 new scenario questions, each with 4 options and exactly one correct answer. Use settings such as a news site, a map tile service, a music app or a job board. Mix questions on choosing between FIFO, LRU and LFU, scan pollution, ageing, sizing and diminishing returns, and TTL expiry versus eviction. After each answer, say right or wrong and explain in two sentences. At the end, give my score out of 4.\n\nStart with question 1."
+   }
+  },
+  {
+   "id": "est",
+   "label": "Estimate",
+   "kind": "estimate",
+   "title": "Work it out",
+   "intro": [
+    "A shop has **10 million products**, each about **1 KB** in the cache. About **10%** of them are hot and serve most of the reads. The shop gets **2,000 reads a second**. Cache memory costs about **₹400 for each GB each month**.",
+    "The first five have round inputs, so they are exact, within 5%. The last needs an assumption, so within 2× is fine."
+   ],
+   "items": [
+    {
+     "exact": true,
+     "label": "Total size of all products",
+     "unit": "GB",
+     "a": 10,
+     "work": "10 million × 1 KB = 10,000,000 KB, which is 10 GB."
+    },
+    {
+     "exact": true,
+     "label": "Size of the hot set (the hot 10%)",
+     "unit": "GB",
+     "a": 1,
+     "work": "10% of 10 GB = 1 GB. A cache a little bigger than this holds the hot set."
+    },
+    {
+     "exact": true,
+     "label": "Monthly memory cost of a 2 GB cache",
+     "unit": "₹",
+     "a": 800,
+     "work": "2 GB × ₹400 = ₹800 a month."
+    },
+    {
+     "exact": true,
+     "label": "Database reads a second at a 90% hit rate",
+     "unit": "per second",
+     "a": 200,
+     "work": "10% of 2,000 misses go to the database: 200 a second."
+    },
+    {
+     "exact": true,
+     "label": "A bulk scan pushes the hit rate down to 60%. Database reads a second now",
+     "unit": "per second",
+     "a": 800,
+     "work": "40% of 2,000 miss: 800 a second, four times the load at 90%. That is why scan pollution is dangerous."
+    },
+    {
+     "label": "A news site: the top 100 articles are hot, and an article page is about 200 KB with images. Memory to hold them",
+     "unit": "MB",
+     "a": 20,
+     "work": "100 × 200 KB = 20,000 KB, about 20 MB. The page size is an assumption, but the answer shows the hot set is often tiny next to the whole archive."
+    }
+   ],
+   "prompt": {
+    "title": "Want more estimates like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get fresh problems on eviction and sizing.",
+    "template": "You are a system design practice coach. Topic: Caching (eviction and sizing).\n\n{{FACTS}}\n\nRun an estimation drill. Ask one problem at a time and wait for my answer before revealing anything. Write 3 new problems in settings such as a news site, a map tile service or a music app. Give raw numbers (item count, item size, the share of items that is hot, reads per second, hit rate, memory price) and ask me for total data size, hot set size, memory cost, and database reads per second at a given hit rate. Where the inputs are round numbers the answer is exact and I should be within 5%. Where I have to assume or round things, within 2x counts as good. Say which kind each question is. Show your working step by step and double-check the arithmetic before replying.\n\nStart with problem 1."
+   }
+  }
+ ]
+}

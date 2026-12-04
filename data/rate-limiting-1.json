@@ -1,0 +1,269 @@
+{
+ "id": "rate-limiting-1",
+ "title": "Why limit, and where",
+ "subtitle": "Stop one noisy client from taking the service away from everyone else.",
+ "facts": "Treat these facts as correct:\n- A rate limit caps how many requests one client may send in a period. Its jobs are to keep a service up, share capacity fairly, and limit abuse and cost.\n- Requests over the limit are refused cheaply with HTTP 429 Too Many Requests, ideally with a Retry-After header. Refusing is much cheaper than serving.\n- A \"client\" is identified by a key: user account, API key, or IP address. IP alone is a weak key because many people can share one address (an office, a mobile network).\n- A limit can sit at the edge or CDN (stops floods early, sees only IP and URL), at an API gateway (knows the API key and plan, one place for many services), or inside the service (knows account and cost of each operation). Real systems often use more than one.\n- A limit set too low refuses honest users; too high and one client can still take more than its share.",
+ "steps": [
+  {
+   "id": "learn",
+   "label": "Learn",
+   "kind": "article",
+   "blocks": [
+    {
+     "type": "card",
+     "title": "The problem",
+     "paras": [
+      "Every service can only answer so many requests a second. Most clients are well behaved. A few are not: a bug that retries in a tight loop, a scraper copying every page, someone guessing passwords.",
+      "Without a limit, one client can use up all the capacity and **everyone else gets errors**, even though they did nothing wrong. A rate limit says each client may send this many requests in this much time, and refuses the rest."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "Three reasons to limit",
+     "subs": [
+      {
+       "h": "Protect the service",
+       "p": "Keep it answering. A flood that would take it down is cut off before it does damage."
+      },
+      {
+       "h": "Share fairly",
+       "p": "One client cannot starve the others. Everyone gets a slice."
+      },
+      {
+       "h": "Control abuse and cost",
+       "p": "Slow down password guessing and scraping, and stop a free plan from using what a paid plan pays for."
+      }
+     ]
+    },
+    {
+     "type": "card",
+     "title": "What the client sees",
+     "paras": [
+      "A refused request gets **HTTP 429 Too Many Requests**, usually with a **Retry-After** header saying how long to wait. A well-written client waits and tries again.",
+      "Refusing is cheap. Saying no costs a tiny fraction of the work of answering, which is why the limiter can survive a flood that the real service cannot."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "Who is a “client”?",
+     "paras": [
+      "The limiter needs a key to count by: a **user account**, an **API key**, or an **IP address**.",
+      "IP address alone is a weak key. An office or a mobile network can put hundreds of people behind one address, so one person’s burst blocks everyone around them. Anonymous traffic only has an IP, so it is still used there. Signed-in traffic is better counted by account or key."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "Where the limiter can sit",
+     "subs": [
+      {
+       "h": "At the edge or CDN",
+       "p": "Stops floods early, before they reach your servers. It only sees the IP and the URL."
+      },
+      {
+       "h": "At the API gateway",
+       "p": "Knows the API key and the plan, and is one place that protects many services."
+      },
+      {
+       "h": "Inside the service",
+       "p": "Knows the account and what each operation costs, so it can protect one expensive thing. It is the last line of defence."
+      }
+     ]
+    },
+    {
+     "type": "soft",
+     "title": "Say it in an interview",
+     "paras": [
+      "“I would rate limit per API key at the gateway so one client cannot starve the rest, return 429 with Retry-After, add an IP limit at the edge for anonymous floods, and protect the most expensive endpoints inside the service.”"
+     ]
+    },
+    {
+     "type": "note",
+     "text": "Teaching model with simplified numbers, not yet reviewed by a senior engineer."
+    },
+    {
+     "type": "next",
+     "label": "Try it in the simulator",
+     "goto": "sim"
+    }
+   ]
+  },
+  {
+   "id": "sim",
+   "label": "Simulate",
+   "kind": "activity",
+   "activity": "rate-limit-sim",
+   "config": {
+    "title": "The noisy neighbour",
+    "intro": [
+     "A service answers at most **100 requests a second**. Four honest clients, A to D, send **12** a second each. Client E starts sending far more. Turn on a per-client limit so all three tests pass."
+    ],
+    "modelNote": "Simplified model: when too many requests arrive, the service answers a random 100 of them and the rest are lost. It cannot tell clients apart, so whoever sends the most gets the most answered. Real overload is messier, but the unfairness is the same.",
+    "floods": [
+     [
+      12,
+      "Behaving (12)"
+     ],
+     [
+      150,
+      "Heavy (150)"
+     ],
+     [
+      400,
+      "Flood (400)"
+     ]
+    ],
+    "predict": {
+     "flood": 400,
+     "opts": [
+      "All of them",
+      "About half",
+      "About 22%",
+      "Almost none"
+     ],
+     "right": 2
+    }
+   },
+   "prompt": {
+    "title": "Want another simulator?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a new rate limiting simulator. Use a chat that can give you an HTML file.",
+    "template": "Build a phone-friendly rate limiting simulator as a single HTML file. Deliver it as a downloadable .html file; if you cannot attach files, put the complete code in one code block. Use no external libraries.\n\nSCENARIO: Pick a new setting (for example a chat app's send-message API, a payments API, or a photo-upload endpoint). Write a two-sentence story about one client that floods a shared service.\n\nENGINE: Use the code between ENGINE START and ENGINE END unchanged. You may change only the numbers in RL (CAP, HONEST, N_HONEST, MAX_LOAD, FAIR, MIN_OK) to fit the scenario. Those are numbers, not engine changes.\n\nBEFORE WRITING THE PAGE, check your numbers by running the engine. Loop over every whole-number per-client limit from 1 to 100 plus no limit, for a behaving case (flood equal to HONEST) and a flood case (flood at least 10 times HONEST). Choose numbers so that:\n1. With no limit, the flood case fails at least two of the three tests.\n2. With no limit, the behaving case passes all three tests.\n3. The flood case has at least one limit that passes all three tests, but only a narrow range of them.\nReport how many limits pass. Do not show this check or the answer on the page.\n\n--- ENGINE START ---\n{{ENGINE}}\n--- ENGINE END ---\n\nPAGE:\n- Mobile first, readable at 400px wide, large tap targets, works in light and dark mode.\n- Controls: a choice of what the noisy client sends, a limiter on/off toggle, and a per-client limit slider.\n- One row per client with a bar split into answered, refused by the limit (429) and lost to overload, plus a service load meter.\n- The three tests as a list, each showing Pass or Fail and its current value, plus \"X of 3 passing\".\n- One plain-language sentence saying what is going on.\n- A \"Hint\" button that nudges without giving the answer. Never show the solution."
+   }
+  },
+  {
+   "id": "quiz",
+   "label": "Quiz",
+   "kind": "quiz",
+   "questions": [
+    {
+     "q": "A client sends more requests than its limit allows. What should the server return?",
+     "o": [
+      "200 OK with an empty body",
+      "404 Not Found",
+      "429 Too Many Requests, ideally with a Retry-After header",
+      "500 Internal Server Error"
+     ],
+     "a": 2,
+     "why": "429 tells the client it was refused because of its own request rate, and Retry-After says when to try again. A 500 would suggest the server is broken, and a 404 or empty 200 would hide the reason."
+    },
+    {
+     "q": "You limit only by IP address. What is the main downside?",
+     "o": [
+      "IP addresses cannot be read by servers",
+      "It only works for paid users",
+      "It makes requests slower",
+      "Many people behind one IP, such as an office, share one limit, so one person can block the rest"
+     ],
+     "a": 3,
+     "why": "Offices, schools and mobile networks put many users behind one address. Counting by account or API key is fairer for signed-in traffic, and IP stays useful for anonymous traffic."
+    },
+    {
+     "q": "Thousands of bots from many IPs request your home page millions of times. Where is the best place to limit them?",
+     "o": [
+      "At the edge or CDN, before the traffic reaches your servers",
+      "In the database",
+      "Only in the mobile app",
+      "Inside each service, after the request is parsed"
+     ],
+     "a": 0,
+     "why": "A volume flood should be stopped as early as possible. The edge can absorb and refuse it without it ever reaching your servers. Limits inside the service would still pay the cost of receiving every request."
+    },
+    {
+     "q": "A paying customer is allowed 1,000 API calls a minute and a free customer 100. Where does it make most sense to enforce this?",
+     "o": [
+      "In the database",
+      "At the CDN, by URL",
+      "At the API gateway, by API key and plan",
+      "In the browser"
+     ],
+     "a": 2,
+     "why": "The gateway sees the API key and can look up the plan, and it protects every service behind it in one place. The CDN does not know the customer, and anything in the browser can be bypassed."
+    },
+    {
+     "q": "Someone tries thousands of passwords against one account from many different IPs. Which limit catches this best?",
+     "o": [
+      "A per-IP limit at the CDN",
+      "A limit on login attempts per account, inside the login service",
+      "A bigger server",
+      "A longer TTL"
+     ],
+     "a": 1,
+     "why": "The attacker spreads attempts across many IPs, so per-IP counting misses it. Only the login service knows which account is being targeted, so it can count failed attempts per account."
+    },
+    {
+     "q": "One report-export endpoint takes about five seconds of CPU per call, and a few users call it in a loop. What fits best?",
+     "o": [
+      "Block all traffic from the country",
+      "Cache the home page",
+      "Remove all limits so users are not annoyed",
+      "A limit on that endpoint, per user, inside the service"
+     ],
+     "a": 3,
+     "why": "The cost of one call is business knowledge only the service has. A tight limit on this one expensive operation protects the service without slowing down cheap requests. Real systems often layer limits at the edge, the gateway and the service."
+    }
+   ],
+   "prompt": {
+    "title": "Want more questions like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a fresh set on rate limiting.",
+    "template": "You are a system design practice coach. Topic: Rate limiting (why limit, and where).\n\n{{FACTS}}\n\nRun a quiz. Ask one question at a time and wait for my answer before revealing anything. Write 4 new scenario questions, each with 4 options and exactly one correct answer. Use settings such as a chat app, a payments API, a photo-sharing site or a weather data API. Mix questions on what to limit by and where to place the limiter. After each answer, say right or wrong and explain in two sentences. At the end, give my score out of 4.\n\nStart with question 1."
+   }
+  },
+  {
+   "id": "est",
+   "label": "Estimate",
+   "kind": "estimate",
+   "title": "Estimate it yourself",
+   "intro": [
+    "A service answers at most **100 requests a second**. **Four** honest clients send **12** a second each. One abusive client sends **400** a second. Later you add a limit of **20** requests a second per client.",
+    "Work out the first five on paper, then type your numbers. The inputs are round, so they are exact, within 5%. The last one is a true estimate, where within 2× is fine."
+   ],
+   "items": [
+    {
+     "exact": true,
+     "label": "Requests a second from the honest clients together",
+     "unit": "per second",
+     "a": 48,
+     "work": "4 clients × 12 = 48 requests a second."
+    },
+    {
+     "exact": true,
+     "label": "Requests a second arriving with no limit",
+     "unit": "per second",
+     "a": 448,
+     "work": "48 honest + 400 abusive = 448 requests a second."
+    },
+    {
+     "exact": true,
+     "label": "Load on the service with no limit, as a share of its capacity",
+     "unit": "%",
+     "a": 448,
+     "work": "448 arriving against a capacity of 100 is 448%, more than four times what it can answer."
+    },
+    {
+     "exact": true,
+     "label": "Requests a second the service receives with the limit of 20",
+     "unit": "per second",
+     "a": 68,
+     "work": "Honest clients send 12, under the limit, so all 48 pass. The abusive client is capped at 20. Together 68 a second, which is 68% of capacity."
+    },
+    {
+     "exact": true,
+     "label": "Requests a second refused with a 429",
+     "unit": "per second",
+     "a": 380,
+     "work": "The abusive client sends 400 but only 20 are allowed, so 380 a second are refused."
+    },
+    {
+     "label": "Separate estimate: 500,000 users are online and each sends one request about every 20 seconds. Requests a second reaching the service",
+     "unit": "per second",
+     "a": 25000,
+     "work": "500,000 users ÷ 20 seconds = 25,000 requests a second. Even a rough figure like this tells you whether one server is enough. Here it clearly is not, so a limit protects a fleet, not one machine."
+    }
+   ],
+   "prompt": {
+    "title": "Want more estimates like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get fresh problems on rate limiting.",
+    "template": "You are a system design practice coach. Topic: Rate limiting (why limit, and where).\n\n{{FACTS}}\n\nRun an estimation drill. Ask one problem at a time and wait for my answer before revealing anything. Write 3 new problems in settings such as a chat app, a payments API or a photo-sharing site. Give raw numbers (service capacity in requests per second, number of honest clients and their rates, one abusive client's rate, a per-client limit) and ask me for: total requests arriving with no limit, load as a percentage of capacity, requests admitted with the limit, and requests refused. I answer in numbers. Where the inputs are round numbers the answer is exact and I should be within 5%. Where I have to assume or round things, within 2x counts as good. Say which kind each question is. Show your working step by step and double-check the arithmetic before replying.\n\nStart with problem 1."
+   }
+  }
+ ]
+}

@@ -1,0 +1,262 @@
+{
+ "id": "caching-1",
+ "title": "Caching",
+ "subtitle": "Keep hot data close. See what it saves, and what it costs.",
+ "facts": "Treat these facts as correct:\n- A cache keeps copies of frequently read data in a faster place. A hit is answered from the cache; a miss goes to the database and the result is stored for next time.\n- Database read load = reads x (1 - hit rate). Dropping from a 90% hit rate to 80% doubles it.\n- Main knobs: size, TTL (how long a copy is trusted) and eviction (LRU removes the least recently used item). A short TTL gives fresher data but more misses. A bigger cache gives more hits but costs more, with shrinking returns.\n- Trade-offs: lower latency and a lighter database, against memory cost, possibly stale data and a new dependency. A cold (empty) cache sends every read to the database.\n- Good to cache: data read far more often than it changes. Poor to cache: data that must always be exact, such as an account balance during a transfer.",
+ "steps": [
+  {
+   "id": "learn",
+   "label": "Learn",
+   "kind": "article",
+   "blocks": [
+    {
+     "type": "card",
+     "title": "The idea",
+     "paras": [
+      "A cache keeps copies of data you read often in a place that is faster to reach than the original. Think of the fridge in your kitchen against the supermarket across town. You still buy from the supermarket, but most meals come from the fridge.",
+      "Every request ends one of two ways. A **hit** is answered from the cache. A **miss** goes on to the database, then the answer is copied into the cache for next time."
+     ]
+    },
+    {
+     "type": "widget",
+     "widget": "hit-grid",
+     "title": "Why hit rate matters more than it looks",
+     "intro": "Slide the hit rate and watch what the database has to handle out of every 100 reads.",
+     "config": {
+      "start": 90
+     }
+    },
+    {
+     "type": "card",
+     "title": "Three knobs",
+     "subs": [
+      {
+       "h": "Size",
+       "p": "A bigger cache holds more, so more reads are hits. Memory costs money, and returns shrink: the first gigabytes capture the hottest data."
+      },
+      {
+       "h": "TTL (time to live)",
+       "p": "How long a copy is trusted before it is thrown away. A short TTL keeps data fresh but causes more misses. A long TTL gives more hits but shows older data."
+      },
+      {
+       "h": "Eviction",
+       "p": "When the cache is full, something must go. LRU (least recently used) removes what nobody has asked for in the longest time, which suits traffic where a small set of items is popular."
+      }
+     ]
+    },
+    {
+     "type": "card",
+     "title": "The trade-off",
+     "paras": [
+      "**You gain** lower latency and a much lighter database.",
+      "**You pay** for the memory, you accept data that can be slightly stale, and the cache becomes something the system now depends on. If it restarts empty, every read lands on the database at once.",
+      "Cache data that is read far more often than it changes: product pages, profiles, config. Be careful with data that must always be exact, such as an account balance during a transfer."
+     ]
+    },
+    {
+     "type": "soft",
+     "title": "Say it in an interview",
+     "paras": [
+      "“Reads outnumber writes about four to one and the data is skewed, so I would put a cache in front of the database with a short TTL and LRU eviction. I would size it to hold the hot set, watch the hit rate, and plan for a cold start.”"
+     ]
+    },
+    {
+     "type": "note",
+     "text": "Teaching model with simplified numbers, not yet reviewed by a senior engineer."
+    },
+    {
+     "type": "next",
+     "label": "Try it in the simulator",
+     "goto": "sim"
+    }
+   ]
+  },
+  {
+   "id": "sim",
+   "label": "Simulate",
+   "kind": "activity",
+   "activity": "cache-sim",
+   "config": {
+    "title": "Product page under load",
+    "intro": [
+     "An online store has 20 million products. At peak, **5,000 requests a second** arrive, and 80% are reads. The database handles **3,000** queries a second. Set up a cache so all four tests pass."
+    ],
+    "modelNote": "The hit rate here comes from a simplified model, not a measurement. It rises with cache size, with diminishing returns, and falls with a shorter TTL. Real hit rates are measured from live traffic.",
+    "gbMax": 50,
+    "gbNote": "The whole catalogue is 100 GB. Memory costs about ₹400 per GB each month.",
+    "ttls": [
+     [
+      10,
+      "10 s"
+     ],
+     [
+      30,
+      "30 s"
+     ],
+     [
+      60,
+      "1 min"
+     ],
+     [
+      120,
+      "2 min"
+     ],
+     [
+      300,
+      "5 min"
+     ],
+     [
+      900,
+      "15 min"
+     ],
+     [
+      3600,
+      "1 hour"
+     ]
+    ],
+    "traffic": [
+     [
+      5000,
+      "5,000 (target)"
+     ],
+     [
+      8000,
+      "8,000 (sale day)"
+     ]
+    ],
+    "saleTraffic": 8000,
+    "ttlLimitText": "2 min",
+    "labels": {
+     "ttl": "Price changes show within 2 minutes"
+    },
+    "predict": {
+     "gb": 10,
+     "ttl": 300,
+     "hit": 0.7,
+     "opts": [
+      "Still overloaded, over 100%",
+      "About 40%",
+      "About 73%",
+      "Under 10%"
+     ],
+     "right": 2
+    },
+    "saleTitle": "Sale day: is there a solution?",
+    "saleQuestion": "Switch traffic to 8,000 a second and try to get all four tests passing. When you have explored enough, make your call."
+   },
+   "prompt": {
+    "title": "Want another simulator?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a new simulator on caching. Use a chat that can give you an HTML file.",
+    "template": "Build a phone-friendly caching simulator as a single HTML file. Deliver it as a downloadable .html file; if you cannot attach files, put the complete code in one code block. Use no external libraries.\n\nSCENARIO: Pick a new setting that is NOT an online store (for example a chat app's message history, a news site's homepage, or a ride-booking app's driver locations). Write a two-sentence story and give it a requirement for how fresh the data must be.\n\nENGINE: Use the code between ENGINE START and ENGINE END unchanged. You may change only the numbers in SIM (TARGET, DATASET, DB_CAP, COST_GB, BUDGET, MAX_UTIL, MAX_LAT, MAX_TTL, WRITE_SHARE) to fit the scenario. Peak day means double the traffic. On peak day the page may use a higher BUDGET and a larger cache size slider maximum. Those are numbers, not engine changes.\n\nBEFORE WRITING THE PAGE, check your numbers by running the engine. Loop over every cache size in whole GB and every TTL option (10, 30, 60, 120, 300, 900 and 3600 seconds), for both normal day and peak day. Choose numbers so that:\n1. With no cache, normal day fails at least two tests.\n2. Normal day has at least one combination of cache size and TTL that passes all four tests, but only a narrow range of them.\n3. Peak day ALSO has at least one combination of cache size and TTL that passes all four tests, again a narrow range, and different from the normal day answer. Do not add any other lever, such as replicas.\nReport how many combinations pass on each day. Do not show this check or the answer on the page.\n\n--- ENGINE START ---\n{{ENGINE}}\n--- ENGINE END ---\n\nPAGE:\n- Mobile first, readable at 400px wide, large tap targets, works in light and dark mode.\n- Controls: a cache size slider, TTL buttons (10 s, 30 s, 1 min, 2 min, 5 min, 15 min, 1 hour), a traffic choice (normal day and peak day), and a \"cache restarts empty\" toggle (pass cold: true to simulate).\n- A diagram with users, cache and database. Arrows get thicker as requests per second rise, and the database box turns green, amber or red by load.\n- The four tests as a list, each showing Pass or Fail and its current value, plus \"X of 4 passing\".\n- One plain-language sentence under the diagram saying what is going on.\n- A \"Hint\" button that nudges without giving the answer. Never show the solution."
+   }
+  },
+  {
+   "id": "quiz",
+   "label": "Quiz",
+   "kind": "quiz",
+   "questions": [
+    {
+     "q": "Which data is the best candidate for a cache?",
+     "o": [
+      "An account balance read during a money transfer",
+      "Product descriptions read thousands of times for each edit",
+      "One-time login codes",
+      "Audit logs that are rarely read"
+     ],
+     "a": 1,
+     "why": "Caching pays off when data is read far more often than it changes. Balances must be exact, one-time codes are used once, and rarely read logs would never produce hits."
+    },
+    {
+     "q": "Your hit rate drops from 90% to 80%. What happens to the number of reads reaching the database?",
+     "o": [
+      "It rises by 10%",
+      "It doubles",
+      "It triples",
+      "It stays about the same"
+     ],
+     "a": 1,
+     "why": "Misses go from 10% of reads to 20%. A small-looking drop in hit rate can double database load, which is why teams watch it closely."
+    },
+    {
+     "q": "Price changes must appear within one minute, but you still want a cache. What fits best?",
+     "o": [
+      "A TTL of one hour",
+      "Never cache prices",
+      "A TTL of 60 seconds or less, or remove the cached copy when the price is written",
+      "A larger cache"
+     ],
+     "a": 2,
+     "why": "Freshness is set by TTL or by invalidating on write. Size does not make data fresher, and refusing to cache gives up the benefit."
+    },
+    {
+     "q": "After a deploy the cache restarts empty and the database falls over. What is the best fix?",
+     "o": [
+      "Add more application servers",
+      "Warm the cache before sending traffic, and combine duplicate misses into one query",
+      "Raise the TTL to one day",
+      "Make the cache smaller"
+     ],
+     "a": 1,
+     "why": "A cold cache sends every read to the database at once. Warming it first and collapsing duplicate misses protects the database. More app servers would send even more queries."
+    }
+   ],
+   "prompt": {
+    "title": "Want more questions like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a fresh set on caching.",
+    "template": "You are a system design practice coach. Topic: Caching.\n\n{{FACTS}}\n\nRun a quiz. Ask one question at a time and wait for my answer before revealing anything. Write 4 new scenario questions, each with 4 options and exactly one correct answer. Use settings other than an online store (a chat app, a ride-booking app, a news site, a video platform). After each answer, say right or wrong and explain in two sentences. At the end, give my score out of 4.\n\nStart with question 1."
+   }
+  },
+  {
+   "id": "est",
+   "label": "Estimate",
+   "kind": "estimate",
+   "title": "Estimate it yourself",
+   "intro": [
+    "An online store has **20 million products** of about **5 KB** each. At peak it gets **5,000 requests a second**, **80% reads**. About **20%** of products draw **80%** of the reads.",
+    "Work these out on paper or in your head, then type your numbers. The inputs are round, so these are exact, within 5%."
+   ],
+   "items": [
+    {
+     "exact": true,
+     "label": "Total catalogue size",
+     "unit": "GB",
+     "a": 100,
+     "work": "20 million products × 5 KB = 100,000,000 KB, which is 100 GB."
+    },
+    {
+     "exact": true,
+     "label": "Hot set to cache (the busy 20%)",
+     "unit": "GB",
+     "a": 20,
+     "work": "20% of 100 GB = 20 GB. Caching just this busy slice serves about 80% of reads."
+    },
+    {
+     "exact": true,
+     "label": "Read requests at peak",
+     "unit": "per second",
+     "a": 4000,
+     "work": "5,000 requests a second × 80% reads = 4,000 reads a second."
+    },
+    {
+     "exact": true,
+     "label": "Reads reaching the database with a 90% hit rate",
+     "unit": "per second",
+     "a": 400,
+     "work": "A 90% hit rate means 10% miss: 4,000 × 10% = 400 reads a second reach the database."
+    },
+    {
+     "exact": true,
+     "label": "Total database queries (those misses plus all writes)",
+     "unit": "per second",
+     "a": 1400,
+     "work": "Those 400 plus all writes: 5,000 × 20% = 1,000. Together 1,400 queries a second, under the 3,000 the database handles."
+    }
+   ],
+   "prompt": {
+    "title": "Want more estimates like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get fresh problems on caching.",
+    "template": "You are a system design practice coach. Topic: Caching.\n\n{{FACTS}}\n\nRun an estimation drill. Ask one problem at a time and wait for my answer before revealing anything. Write 3 new problems in settings other than an online store (a chat app, a ride-booking app, a news site, a video platform). Give raw numbers (number of items, size per item, requests per second, read share, how skewed the traffic is) and ask me for total data size, hot set size, and database queries per second after caching. I answer in numbers. Where the inputs are round numbers the answer is exact and I should be within 5%. Where I have to assume or round things, within 2x counts as good. Say which kind each question is. Show your working step by step and double-check the arithmetic before replying.\n\nStart with problem 1."
+   }
+  }
+ ]
+}

@@ -1,0 +1,187 @@
+{
+ "title": "ஏன் decouple பண்ணணும்",
+ "subtitle": "மெதுவான, திடீர்னு கூடுற வேலையை checkout பாதையில இருந்து எடுத்துடுங்க, queue என்ன தருதுன்னு பாருங்க.",
+ "steps": [
+  {
+   "label": "Learn",
+   "blocks": [
+    {
+     "title": "பிரச்சனை",
+     "paras": [
+      "ஒரு shopping site ல order பண்றீங்க. அந்த ஒரு button க்கு பின்னாடி system card ஐ charge பண்ணணும், confirmation email அனுப்பணும், invoice உருவாக்கணும், stock count ஐ update பண்ணணும்.",
+      "Checkout இதெல்லாத்தையும் தானே ஒண்ணுக்கு பின்னாடி ஒண்ணா செஞ்சா, **எல்லாத்துலயும் மெதுவான step தான் நீங்க எவ்வளவு நேரம் காத்திருக்கணும்னு தீர்மானிக்கும்**. Email service மெதுவா இருந்தா spinner ஐ பாத்துட்டே இருப்பீங்க. அது down ஆ இருந்தா, உங்க payment போயிருந்தாலும் order fail ஆயிடும்."
+     ]
+    },
+    {
+     "title": "யோசனை: ஒரு queue",
+     "paras": [
+      "மெதுவான வேலையை தானே செய்றதுக்கு பதிலா, checkout ஒரு குறிப்பை, அதாவது **message** ஐ, **queue** ல போட்டுட்டு அடுத்த வேலைக்கு போயிடும். ஒரு தனி **worker** அந்த message ஐ எடுத்து கொஞ்ச நேரம் கழிச்சு வேலையை செய்யும்.",
+      "Restaurant ல ticket rail ல தொங்குற order slips ஐ நினைச்சு பாருங்க. Waiter slip ஐ தொங்கவிட்டுட்டு customer கிட்ட திரும்ப போயிடுவார். Kitchen அதோட வேகத்துல slips ஐ முடிக்கும். வேலையை அனுப்புறவர் **producer**, செய்றவர் **consumer**."
+     ]
+    },
+    {
+     "title": "Try it",
+     "intro": "சில orders ஐ வேகமா போடுங்க. Checkout உங்களை காத்திருக்க வைக்கவே இல்லன்னு கவனிங்க, emails பின்னாடி ஒண்ணொண்ணா போகுது."
+    },
+    {
+     "title": "Queue என்ன தருது",
+     "subs": [
+      {
+       "h": "Spikes ஐ உள்வாங்கும்",
+       "p": "ஒரு sale ல வழக்கமான orders ஐ விட பத்து மடங்கு வரும். Queue இல்லன்னா கூடுதலா வர்றது fail ஆகும். Queue இருந்தா அவை **backlog** ல காத்திருக்கும், workers அதை drain பண்ணுவாங்க. Workers ஐ peak க்கு இல்ல, average க்கு size பண்ணலாம்."
+      },
+      {
+       "h": "Failures ஐ தனிமைப்படுத்தும்",
+       "p": "Email service பத்து நிமிஷம் down ஆ இருந்தா, messages queue ல காத்திருந்து அது திரும்ப வந்ததும் அனுப்பப்படும். Order க்கு எந்த பாதிப்பும் இல்ல."
+      },
+      {
+       "h": "பகுதிகள் தனித்தனியா scale ஆகும்",
+       "p": "Invoice capacity கூட வேணுமா? அந்த ஒரு வேலைக்கு மட்டும் workers ஐ சேருங்க. Checkout மாறவே வேண்டாம்."
+      }
+     ]
+    },
+    {
+     "title": "இதுக்கு என்ன செலவு",
+     "paras": [
+      "**Delay.** வேலை உடனே இல்ல, கொஞ்சம் லேட்டா நடக்கும். Email க்கு அது பரவாயில்ல, ஆனா customer பாத்துட்டு காத்திருக்கிற payment result க்கு அது தப்பு.",
+      "**Duplicates.** பெரும்பாலான queues **at-least-once** delivery ஐ தான் வாக்குறுதி தரும், அதனால ஒரு message ரெண்டு தடவை வரலாம், உதாரணத்துக்கு worker confirm பண்றதுக்கு முன்னாடி crash ஆனா. அதனால worker **idempotent** ஆ இருக்கணும்: ஒரே message ஐ ரெண்டு தடவை செஞ்சாலும் ஒரு தடவை செஞ்ச அதே விளைவு தான்.",
+      "**இன்னொரு நகரும் பகுதி.** Queue ஐ run பண்ணி கவனிச்சுட்டே இருக்கணும். கவனிக்க வேண்டிய ரெண்டு numbers: queue depth, பழைய message ஓட age. Backlog தொடர்ந்து வளர்ந்துட்டே இருந்தா, workers arrivals ஐ விட மெதுவா இருக்காங்கன்னு அர்த்தம்."
+     ]
+    },
+    {
+     "title": "Queue ஆ, direct call ஆ?",
+     "paras": [
+      "**Queue use பண்ணுங்க**: customer க்கு result இப்பவே தேவையில்லன்னா (email, invoice, photo resize), வேலை spikes ஆ வந்தா, இல்லன்னா மத்த service மெதுவா இல்லன்னா அடிக்கடி விழுந்தா.",
+      "**Direct call use பண்ணுங்க**: customer தொடர்ந்து போக answer தேவைன்னா: card போச்சா, password சரியா, seat இன்னும் free ஆ இருக்கா."
+     ]
+    },
+    {
+     "title": "Interview ல இப்படி சொல்லுங்க",
+     "paras": [
+      "“Customer க்கு result தேவைங்கிறதால checkout, card ஐ direct call ஆ charge பண்ணும், அப்புறம் order-placed message ஐ publish பண்ணும். Workers queue ல இருந்து email அனுப்பி invoice உருவாக்கும். இது checkout ஐ வேகமா வச்சிருக்கும், sale நாள் spikes ஐ errors இல்லாம backlog ஆ உள்வாங்கும், அந்த steps தானாவே fail ஆகி retry பண்ணவும் விடும். Delivery at-least-once ங்கிறதால workers ஐ idempotent ஆ ஆக்குவேன்.”"
+     ]
+    },
+    {
+     "text": "இது எளிமையாக்கின numbers வச்ச teaching model, இன்னும் ஒரு senior engineer review பண்ணல."
+    },
+    {
+     "label": "Spike absorber ஐ try பண்ணுங்க"
+    }
+   ]
+  },
+  {
+   "label": "Simulate",
+   "config": {
+    "title": "Sale நாள் spike",
+    "intro": [
+     "ஒரு online store க்கு வழக்கமா ஒரு second க்கு **20 orders** வரும். Flash sale ல **10 seconds க்கு ஒரு second க்கு 120** வருது. ஒவ்வொரு order க்கு அப்புறமும் ஒரு worker email, invoice ஐ அனுப்பணும், ஒவ்வொரு worker உம் ஒரு second க்கு **10 orders** handle பண்ணும். Checkout வேலையை எப்படி அடுத்தவங்களுக்கு குடுக்குதுன்னு, எத்தனை workers run பண்றதுன்னு தேர்ந்தெடுத்து, மூணு tests உம் pass ஆக்குங்க."
+    ],
+    "modelNote": "எளிமையாக்கின model: நேரம் முழு seconds ஆ நகருது, எல்லா workers உம் ஒரே வேகம், queue ல 1,000 messages வைக்கலாம். நிஜ queues இதை விட நிறைய வச்சுக்கும், workers மாறுபடுவாங்க, ஆனா யோசனை அதே தான்."
+   },
+   "prompt": {
+    "title": "இன்னொரு simulator வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா புது queue simulator கிடைக்கும். HTML file குடுக்கக்கூடிய chat ஐ use பண்ணுங்க."
+   }
+  },
+  {
+   "label": "Quiz",
+   "questions": [
+    {
+     "q": "Checkout க்கு அப்புறம் store ஒரு confirmation email அனுப்புது. Queue ஆ, direct call ஆ?",
+     "o": [
+      "Queue ல போடுங்க",
+      "Direct call"
+     ],
+     "why": "Email க்காக customer காத்திருக்க வேண்டியதில்ல. Queue ல போட்டா checkout வேகமா இருக்கும், email service மெதுவா இருந்தாலும் down ஆனாலும் message காத்திருக்கும்."
+    },
+    {
+     "q": "Card payment ஜெயிச்சுதான்னு checkout page காட்டணும். Queue ஆ, direct call ஆ?",
+     "o": [
+      "Queue ல போடுங்க",
+      "Direct call"
+     ],
+     "why": "Customer தொடர்ந்து போக அந்த answer க்காக காத்திருக்காங்க, அதனால direct call தான் வேணும். Queue delay ஐ மட்டும் தான் கூட்டும். Payment க்கு அப்புறம் நடக்கிற invoice மாதிரி வேலைகளை queue ல போடலாம்."
+    },
+    {
+     "q": "ஒரு user photo upload பண்றாங்க, app அதோட ஐந்து சின்ன versions ஐ உருவாக்கணும். Queue ஆ, direct call ஆ?",
+     "o": [
+      "Direct call",
+      "Queue ல போடுங்க"
+     ],
+     "why": "Resize பண்றது மெதுவு, user க்கு thumbnails இந்த second தேவையில்ல. Queue இருந்தா uploads வேகமா return ஆகும், uploads spike ஆனா errors வராம backlog ஆ மாறும்."
+    },
+    {
+     "q": "Product page load ஆகும்போதே “In stock” அல்லது “Sold out” காட்டணும். Queue ஆ, direct call ஆ?",
+     "o": [
+      "Direct call",
+      "Queue ல போடுங்க"
+     ],
+     "why": "இது ஒரு quick read, page render ஆக இப்பவே தேவை. Queue ல போட்டா page க்கு காட்ட எதுவுமே இருக்காது."
+    },
+    {
+     "q": "ஒரு worker email அனுப்பிட்டு, queue க்கு “முடிஞ்சது”ன்னு சொல்றதுக்கு முன்னாடி crash ஆகுது. Queue அதே message ஐ திரும்ப குடுக்குது. ரெண்டு emails போகாம customer ஐ எது காப்பாத்தும்?",
+     "o": [
+      "பெரிய queue",
+      "Worker ஐ idempotent ஆ ஆக்குறது, உதாரணத்துக்கு email ஏற்கனவே அனுப்பியாச்சான்னு check பண்றது",
+      "எந்த message ஐயும் retry பண்ணாம இருக்கிறது",
+      "Queue ஐ off பண்றது"
+     ],
+     "why": "பெரும்பாலான queues at-least-once delivery ஐ தான் தரும், அதனால duplicates சாதாரணம். Idempotent worker வேலை ஏற்கனவே முடிஞ்சதான்னு check பண்ணும், அதனால ரெண்டு தடவை செஞ்சாலும் ஒரு தடவை செஞ்ச விளைவு தான்."
+    },
+    {
+     "q": "ஒரு சாதாரண நாள்ல மதியம் முழுக்க queue depth வளர்ந்துட்டே இருக்கு, கீழ வரவே இல்ல. இது என்ன சொல்லுது?",
+     "o": [
+      "Workers, arrival rate ஐ விட மெதுவா இருக்காங்க, அதனால workers ஐ கூட்டணும் அல்லது வேகமாக்கணும்",
+      "Queue பிரமாதமா வேலை செய்யுது",
+      "Network ரொம்ப வேகமா இருக்கு",
+      "Messages ரொம்ப சின்னதா இருக்கு"
+     ],
+     "why": "Backlog தொடர்ந்து வளருதுன்னா, messages process ஆறதை விட வேகமா வருதுன்னு அர்த்தம். Queue ஒரு spike ஐ உள்வாங்கும், ஆனா capacity ல நிரந்தர பற்றாக்குறையை மறைக்க முடியாது."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் கேள்விகள் வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா message queues பத்தின புது set கிடைக்கும்."
+   }
+  },
+  {
+   "label": "Estimate",
+   "title": "கணக்கு பண்ணி பாருங்க",
+   "intro": [
+    "ஒவ்வொரு order க்கு அப்புறமும் ஒரு service email அனுப்பி invoice உருவாக்கணும். ஒரு worker ஒரு second க்கு **50 messages** handle பண்ணும். சாதாரண traffic **ஒரு மணி நேரத்துக்கு 10,00,000 messages**.",
+    "Numbers ஐ paper ல கணக்கு பண்ணி type பண்ணுங்க. மூணுக்கு inputs round ஆ இருக்கிறதால அவை exact, 5% க்குள்ள இருக்கணும். ரெண்டுக்கு rounding இல்லன்னா ஒரு assumption தேவை, அதனால 2× க்குள்ள இருந்தா போதும்."
+   ],
+   "items": [
+    {
+     "label": "Average ஆ ஒரு second க்கு messages",
+     "unit": "ஒரு second க்கு",
+     "work": "10,00,000 ÷ 3,600 seconds = கிட்டத்தட்ட ஒரு second க்கு 278 messages."
+    },
+    {
+     "label": "அந்த average ஐ சமாளிக்க தேவையான workers (round up பண்ணுங்க)",
+     "unit": "workers",
+     "work": "278 ÷ 50 = 5.6, அதனால 6 workers வேணும். Round up பண்ணா கொஞ்சம் மிச்சம் இருக்கும்."
+    },
+    {
+     "label": "ஒரு second க்கு 5,000 messages வர்ற spike 60 seconds நீடிக்குது, நீங்க 10 workers (ஒரு second க்கு 500) run பண்றீங்க. Spike முடியும்போது backlog ல இருக்கிற messages",
+     "unit": "messages",
+     "work": "ஒவ்வொரு second உம் 5,000 வருது, 500 handle ஆகுது, அதனால backlog ஒரு second க்கு 4,500 வளருது. 4,500 × 60 = 2,70,000 messages."
+    },
+    {
+     "label": "அப்புறம் traffic ஒரு second க்கு 278 ஆ திரும்புது. அதே 10 workers வச்சு அந்த backlog ஐ drain பண்ண ஆகும் நிமிஷங்கள்",
+     "unit": "நிமிஷங்கள்",
+     "work": "Workers ஒரு second க்கு 500 பண்றாங்க, 278 வருது, அதனால backlog ஒரு second க்கு 222 குறையுது. 2,70,000 ÷ 222 = கிட்டத்தட்ட 1,216 seconds, அதாவது கிட்டத்தட்ட 20 நிமிஷம்."
+    },
+    {
+     "label": "ஒவ்வொரு message உம் கிட்டத்தட்ட 2 KB ன்னு வச்சுக்கோங்க. 2,70,000 messages backlog க்கு தேவையான memory",
+     "unit": "MB",
+     "work": "2,70,000 × 2 KB = 5,40,000 KB, அதாவது கிட்டத்தட்ட 540 MB. இது தோராயமான கணக்கு தான், ஆனா பெரிய spike ஐ உள்வாங்க queue க்கு நிஜமான storage தேவைன்னு இது காட்டுது."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் estimates வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா message queues பத்தின புது problems கிடைக்கும்."
+   }
+  }
+ ]
+}

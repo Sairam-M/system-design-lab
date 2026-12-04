@@ -1,0 +1,198 @@
+{
+ "title": "Eviction மற்றும் sizing",
+ "subtitle": "நிறைஞ்ச cache ல இருந்து எதை வெளிய அனுப்பணும், cache எவ்வளவு பெருசா இருக்கணும்னு முடிவு பண்ணுங்க.",
+ "steps": [
+  {
+   "label": "Learn",
+   "blocks": [
+    {
+     "title": "பிரச்சனை",
+     "paras": [
+      "Cache வேணும்னே சின்னதா வைப்பாங்க, ஏன்னா memory விலை அதிகம். அதனால சீக்கிரமே அது நிறைஞ்சுடும், அப்போ ஒரு புது item வரும். **ஏதாவது ஒண்ணு வெளிய போகணும்.**",
+      "எது வெளிய போகணும்னு முடிவு பண்ற rule தான் **eviction policy**. நல்லது, இனிமே யாருமே கேக்காத items ஐ தூக்கிப் போடும். மோசமானது, உங்க ரொம்ப popular items ஐ தூக்கிப் போட்டு, அவற்றோட requests ஐ database க்கு திருப்பி அனுப்பிடும்."
+     ]
+    },
+    {
+     "title": "Eviction, expiry இல்ல",
+     "paras": [
+      "முதல் caching part ல **TTL** பாத்தீங்க: ஒரு item ரொம்ப பழசானதால remove ஆகுது. **Eviction** வேற: cache நிறைஞ்சதால ஒரு item remove ஆகுது, அது எவ்வளவு fresh ஆ இருந்தாலும். ஒரு cache ரெண்டையும் ஒரே நேரத்துல பண்ணலாம்."
+     ]
+    },
+    {
+     "title": "Try it",
+     "intro": "இந்த cache ல 3 items வைக்கலாம். A, B, C ஐ request பண்ணுங்க, அப்புறம் A ஐ திரும்ப, அப்புறம் D ஐ. எது வெளிய போகுது? Policy ஐ மாத்தி அதே taps ஐ பண்ணி பாருங்க."
+    },
+    {
+     "title": "மூணு பொதுவான policies",
+     "subs": [
+      {
+       "h": "FIFO (first in, first out)",
+       "p": "Cache ல ரொம்ப நேரம் இருந்த item ஐ remove பண்ணும். எளிமையானது, ஆனா use ஐ கவனிக்காது: popular item சீக்கிரம் வந்ததால மட்டுமே remove ஆயிடும்."
+      },
+      {
+       "h": "LRU (least recently used)",
+       "p": "ரொம்ப நேரத்துக்கு முன்னாடி கடைசியா use ஆன item ஐ remove பண்ணும். வழக்கமான default, ஏன்னா சமீபத்துல use ஆனது சீக்கிரமே திரும்ப use ஆக வாய்ப்பு அதிகம்."
+      },
+      {
+       "h": "LFU (least frequently used)",
+       "p": "ரொம்ப குறைவான தடவை use ஆன item ஐ remove பண்ணும். எப்பவுமே popular ஆ இருக்கிற items ஐ பாதுகாக்கும். குறை: போன மாசம் popular ஆ இருந்தது அதிக count ஐ வச்சுக்கும், மக்கள் கேக்கறதை நிறுத்தின பிறகும் ரொம்ப நாள் அங்கயே இருக்கும்."
+      }
+     ]
+    },
+    {
+     "title": "பொறி: scan pollution",
+     "paras": [
+      "ராத்திரி ஒரு தடவை ஒரு job export க்காக ஒவ்வொரு product ஐயும் ஒரு தடவை படிக்குது. LRU க்கு அந்த products எல்லாமே இப்பதான் use ஆனவை, அதனால எல்லாமே முக்கியமா தெரியும். அவை cache ஐ நிரப்பி நிஜமான favourites ஐ வெளிய தள்ளிடும், யாருமே அந்த products ஐ திரும்ப கேக்க மாட்டாங்க.",
+      "பொதுவான fixes: bulk reads க்கு **cache ஐ bypass பண்றது**, இல்லன்னா TinyLFU, 2Q மாதிரி ஒரு item தன்னை நிரூபிச்ச பிறகு தான் உள்ள விடுற smart ஆன policy ஐ use பண்றது."
+     ]
+    },
+    {
+     "title": "எவ்வளவு பெருசா இருக்கணும்?",
+     "paras": [
+      "Cache **hot set** ஐ வச்சுக்கிற வரைக்கும் hit rate வேகமா ஏறும், அதாவது பெரும்பாலான requests ஐ serve பண்ற சின்ன group items. அதுக்கு அப்புறம் ஒவ்வொரு கூடுதல் gigabyte உம் கொஞ்சம் தான் சேக்கும், ஆனா முதல் gigabyte ஓட அதே காசு ஆகும். இதுக்கு **diminishing returns** ன்னு பேரு.",
+      "அதனால இலக்கு, உங்களால வாங்க முடிஞ்ச பெரிய cache இல்ல. Curve எங்க தட்டையாகுதுன்னு கண்டுபிடிங்க, அப்புறம் production ல நிஜ hit rate ஐ பாத்து சரி பண்ணுங்க."
+     ]
+    },
+    {
+     "title": "Interview ல இப்படி சொல்லுங்க",
+     "paras": [
+      "“LRU ல ஆரம்பிப்பேன், hit rate vs size curve ல இருந்து கண்டுபிடிச்ச hot set ஐ வச்சுக்கிற அளவுக்கு cache ஐ size பண்ணுவேன், freshness க்கு TTL ஐ தனியா வைப்பேன். ஒரு bulk job cache ஐ pollute பண்ணாம இருக்க, அதை cache ஐ bypass பண்ண வைப்பேன், இல்லன்னா TinyLFU மாதிரி admission policy use பண்ணுவேன். Production ல hit rate, eviction rate ஐ கவனிப்பேன்.”"
+     ]
+    },
+    {
+     "text": "இது எளிமையாக்கின numbers வச்ச teaching model, இன்னும் ஒரு senior engineer review பண்ணல."
+    },
+    {
+     "label": "Eviction arena க்குள்ள போகலாம்"
+    }
+   ]
+  },
+  {
+   "label": "Simulate",
+   "config": {
+    "title": "Eviction arena",
+    "intro": [
+     "ஒரு shop க்கு சில popular products க்கு requests வருது. அப்புறம் ஒரு nightly job 60 வெவ்வேற products ஐ ஒவ்வொண்ணும் ஒரு தடவை படிக்குது. அதுக்கு அப்புறம் popular products வேற ஒரு set ஆ மாறுது. நாலு tests உம் pass ஆகுற மாதிரி ஒரு eviction policy ஐயும் cache size ஐயும் தேர்ந்தெடுங்க."
+    ],
+    "modelNote": "எளிமையாக்கின model: 260 requests, ஆரம்பத்துல 8 popular products, அப்புறம் வேற 8, ஒரு cache ல சில items முதல் பதினாறு items வரை வைக்கலாம், ஒரு நேரத்துல ஒரு request. நிஜ caches ல மில்லியன் கணக்கான requests இருக்கும், ஆனா அதே pattern கள் தான் வரும்."
+   },
+   "prompt": {
+    "title": "இன்னொரு simulator வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா புது eviction simulator கிடைக்கும். HTML file குடுக்கக்கூடிய chat ஐ use பண்ணுங்க."
+   }
+  },
+  {
+   "label": "Quiz",
+   "questions": [
+    {
+     "q": "3 slots உள்ள ஒரு cache ல A (1 நிமிஷத்துக்கு முன்னாடி use ஆனது), B (10 நிமிஷத்துக்கு முன்னாடி use ஆனது), C (30 seconds க்கு முன்னாடி use ஆனது) இருக்கு. புது item D வருது. LRU ல எது evict ஆகும்?",
+     "o": [
+      "A",
+      "C",
+      "B",
+      "எதுவும் இல்ல, cache வளரும்"
+     ],
+     "why": "LRU, ரொம்ப நேரத்துக்கு முன்னாடி கடைசியா use ஆன item ஐ remove பண்ணும். B 10 நிமிஷத்துக்கு முன்னாடி use ஆச்சு, அதனால B போகும். நிலையான size உள்ள cache வளராது."
+    },
+    {
+     "q": "FIFO ஏன் ஒரு மோசமான eviction policy ஆ இருக்கலாம்?",
+     "o": [
+      "அது ரொம்ப பழைய entry ஐ remove பண்ணும், அது ரொம்ப popular ஆனதா இருந்தாலும்",
+      "அது அதிக CPU use பண்ணும்",
+      "அது எதையும் evict பண்ணாது",
+      "அது TTL உடன் மட்டும் தான் வேலை செய்யும்"
+     ],
+     "why": "FIFO ஒரு item எப்ப வந்ததுன்னு மட்டும் பாக்கும், எவ்வளவு தடவை use ஆகுதுன்னு பாக்காது. சீக்கிரம் வந்த ரொம்ப popular item, ரொம்ப பழசா இருக்கிறதால மட்டுமே remove ஆயிடும்."
+    },
+    {
+     "q": "ஒரு nightly export மில்லியன் கணக்கான rows ஐ ஒரு தடவை படிக்குது, அதுக்கு அப்புறம் ஒரு மணி நேரத்துக்கு website ல cache hit rate குறையுது. சிறந்த fix என்ன?",
+     "o": [
+      "Cache ஐ சின்னதாக்கிறது",
+      "எல்லா TTL ஐயும் ஒரு வாரமா ஏத்துறது",
+      "FIFO க்கு மாறுறது",
+      "Export ஐ cache ஐ bypass பண்ண வைக்கிறது, இல்லன்னா TinyLFU மாதிரி admission policy use பண்றது"
+     ],
+     "why": "Scan, யாருமே திரும்ப கேக்காத items ஆல cache ஐ நிரப்பி popular ஆனவற்றை வெளிய தள்ளிடுச்சு. Bulk reads cache ஐ bypass பண்ண விடுறது, இல்லன்னா ஒரு item popular ன்னு நிரூபிச்ச பிறகு தான் உள்ள விடுறது, hot set ஐ பாதுகாக்கும்."
+    },
+    {
+     "q": "ஒரு article போன மாசம் ரொம்ப popular ஆ இருந்தது, இப்போ யாருமே படிக்கல, ஆனாலும் அது ஒரு LFU cache ல இருக்கு, புது articles உள்ள வர சிரமப்படுது. என்ன இல்ல?",
+     "o": [
+      "பெரிய database",
+      "Ageing, அப்போ பழைய counts காலப்போக்குல மங்கிப்போகும்",
+      "ஒரு load balancer",
+      "இன்னும் replicas"
+     ],
+     "why": "LFU அந்த article ரொம்ப முன்னாடி சம்பாதிச்ச அதிக count ஐ வச்சிருக்கு, அதனால அது ரொம்ப நேரம் இருக்கலாம். Ageing அல்லது decay சேத்தா பழைய popularity மங்கும், புது favourites அதை replace பண்ணலாம்."
+    },
+    {
+     "q": "ஒரு cache ஐ 10 GB ல இருந்து 20 GB ஆ ரெட்டிப்பாக்கினா hit rate 92% ல இருந்து 93% க்கு தான் ஏறுது. இது என்ன சொல்லுது?",
+     "o": [
+      "Cache ஐ இன்னும் ஒரு தடவை ரெட்டிப்பாக்கணும்",
+      "Cache உடைஞ்சிருக்கு",
+      "Hot set ஏற்கனவே பொருந்துது, அதனால கூடுதல் memory கொஞ்சம் தான் தரும்",
+      "TTL ரொம்ப குறைவு"
+     ],
+     "why": "Hot set பொருந்திட்டா gains குறையும்: diminishing returns. கூடுதல் 10 GB க்கு முதல் 10 GB ஓட அதே காசு ஆகும், ஆனா hit rate ல ஒரு point தான் சேக்குது, அதனால அது வேண்டாம்னு தான் இருக்கும்."
+    },
+    {
+     "q": "ஒரு cache ல நிறைய free memory இருக்கு, ஆனாலும் ஒரு entry 5 நிமிஷத்துக்கு அப்புறம் மறைஞ்சுடுது. அதை எது remove பண்ணுச்சு?",
+     "o": [
+      "LRU eviction",
+      "Scan pollution",
+      "FIFO eviction",
+      "TTL expiry"
+     ],
+     "why": "Cache நிறைஞ்சா தான் eviction நடக்கும். Free இடம் இருக்கும்போது மறையுற entry ஐ அதோட TTL தான் remove பண்ணுச்சு, ஏன்னா அது ரொம்ப பழசாயிடுச்சு."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் கேள்விகள் வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா eviction, sizing பத்தின புது set கிடைக்கும்."
+   }
+  },
+  {
+   "label": "Estimate",
+   "title": "கணக்கு பண்ணி பாருங்க",
+   "intro": [
+    "ஒரு shop க்கு **1 கோடி products** இருக்கு, cache ல ஒவ்வொண்ணும் கிட்டத்தட்ட **1 KB**. அதுல கிட்டத்தட்ட **10%** hot, பெரும்பாலான reads ஐ serve பண்ணுது. Shop க்கு **ஒரு second க்கு 2,000 reads** வருது. Cache memory க்கு மாசம் ஒரு GB க்கு கிட்டத்தட்ட **₹400** ஆகும்.",
+    "முதல் அஞ்சுக்கும் inputs round ஆ இருக்கிறதால அவை exact, 5% க்குள்ள இருக்கணும். கடைசியதுக்கு ஒரு assumption தேவை, அதனால 2× க்குள்ள இருந்தா போதும்."
+   ],
+   "items": [
+    {
+     "label": "எல்லா products ஓட மொத்த size",
+     "unit": "GB",
+     "work": "1 கோடி × 1 KB = 1,00,00,000 KB, அதாவது 10 GB."
+    },
+    {
+     "label": "Hot set ஓட size (hot ஆன 10%)",
+     "unit": "GB",
+     "work": "10 GB ல 10% = 1 GB. இதை விட கொஞ்சம் பெரிய cache hot set ஐ வச்சுக்கும்."
+    },
+    {
+     "label": "2 GB cache ஓட மாத memory செலவு",
+     "unit": "₹",
+     "work": "2 GB × ₹400 = மாசம் ₹800."
+    },
+    {
+     "label": "90% hit rate ல ஒரு second க்கு database reads",
+     "unit": "ஒரு second க்கு",
+     "work": "2,000 ல 10% misses database க்கு போகும்: ஒரு second க்கு 200."
+    },
+    {
+     "label": "ஒரு bulk scan hit rate ஐ 60% க்கு தள்ளுது. இப்போ ஒரு second க்கு database reads",
+     "unit": "ஒரு second க்கு",
+     "work": "2,000 ல 40% miss: ஒரு second க்கு 800, 90% ல இருந்ததை விட நாலு மடங்கு load. அதனால தான் scan pollution ஆபத்தானது."
+    },
+    {
+     "label": "ஒரு news site: top 100 articles hot, ஒரு article page images உடன் கிட்டத்தட்ட 200 KB. அவற்றை வச்சுக்க memory",
+     "unit": "MB",
+     "work": "100 × 200 KB = 20,000 KB, கிட்டத்தட்ட 20 MB. Page size ஒரு assumption, ஆனா முழு archive ஓட ஒப்பிட்டா hot set பெரும்பாலும் ரொம்ப சின்னதுன்னு இந்த விடை காட்டுது."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் estimates வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா eviction, sizing பத்தின புது problems கிடைக்கும்."
+   }
+  }
+ ]
+}

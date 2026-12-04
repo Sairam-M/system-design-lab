@@ -1,0 +1,202 @@
+{
+ "title": "ஏன் balance பண்ணணும், algorithms",
+ "subtitle": "Requests ஐ servers முழுக்க பரப்புங்க, ஒரு server விழுந்தா service ஐ நிறுத்தாம வைங்க, எப்படி தேர்ந்தெடுக்கணும்னு சரியா முடிவு பண்ணுங்க.",
+ "steps": [
+  {
+   "label": "Learn",
+   "blocks": [
+    {
+     "title": "பிரச்சனை",
+     "paras": [
+      "ஒரு server ஒரு second க்கு இவ்வளவு requests தான் handle பண்ண முடியும். Traffic வளரும்போது பெரிய machine வாங்கலாம், ஆனா அதுக்கு ஒரு எல்லை இருக்கு, இன்னும் ஒரு பிரச்சனையும் இருக்கு: **அந்த ஒரு server செத்துட்டா, முழு service உம் down**.",
+      "வழக்கமான தீர்வு: ஒரே மாதிரியான பல servers. இப்போ ஒவ்வொரு request க்கும் எந்த server னு யாராவது முடிவு பண்ணணும்."
+     ]
+    },
+    {
+     "title": "யோசனை: ஒரு load balancer",
+     "paras": [
+      "**Load balancer** servers க்கு முன்னாடி இருக்கும். Clients ஒரே address கிட்ட பேசுவாங்க, balancer ஒவ்வொரு request ஐயும் அதுக்கு பின்னாடி இருக்கிற ஒரு server க்கு அனுப்பும்.",
+      "உங்களுக்கு **capacity** கிடைக்கும், ஏன்னா traffic வளர வளர servers ஐ சேக்கலாம் (scale out). **Availability** உம் கிடைக்கும், ஏன்னா ஒரு server fail ஆனாலும் service ஓடிட்டே இருக்கும். ஒரு restaurant ல இருக்கிற host ஐ நினைச்சு பாருங்க, புதுசா வர்ற ஒவ்வொரு குழுவையும் இடம் இருக்கிற table க்கு அனுப்புவார்."
+     ]
+    },
+    {
+     "title": "Try it",
+     "intro": "சில requests ஐ அனுப்பி, அவை A, B, C னு சுத்தி போறதை பாருங்க. அப்புறம் server B ஐ down பண்ணுங்க, முதல்ல health check இல்லாம, அப்புறம் health check உடன்."
+    },
+    {
+     "title": "Health checks",
+     "paras": [
+      "Balancer ஒவ்வொரு server ஐயும் அடிக்கடி சோதிக்கும். Answer பண்றதை நிறுத்தின server **rotation ல இருந்து எடுக்கப்படும்**, அது திரும்ப சரியானதும் மறுபடி சேர்க்கப்படும்.",
+      "Health check இல்லன்னா, செத்த server க்கு அதோட பங்கு போயிட்டே இருக்கும், யாராவது கவனிக்கிற வரைக்கும் உங்க users ல மூணுல ஒரு பங்கு பேருக்கு errors வரும்."
+     ]
+    },
+    {
+     "title": "எந்த server ஐ தேர்ந்தெடுக்கிறது",
+     "subs": [
+      {
+       "h": "Round robin",
+       "p": "A, B, C, A, B, C. எளிமையானது, requests எண்ணிக்கைல நியாயமானது. ஒவ்வொரு request உம் எவ்வளவு heavy னு அதுக்கு தெரியாது."
+      },
+      {
+       "h": "Random",
+       "p": "ஏதாவது ஒரு server ஐ எடுக்கும். எளிமையானது, நிறைய requests ஆனா சமமாயிடும், ஆனா சின்ன காலத்துல சமமில்லாம இருக்கலாம்."
+      },
+      {
+       "h": "Least connections",
+       "p": "எந்த server ல open requests ரொம்ப குறைவா இருக்கோ அதுக்கு request ஐ அனுப்பும். Slow requests ரொம்ப நேரம் open ஆ இருக்கும், அதனால requests cost ல மாறுபடும்போது இது அதுக்கேத்த மாதிரி மாறிக்கும்."
+      },
+      {
+       "h": "Weighted",
+       "p": "பெரிய server க்கு பெரிய பங்கு குடுக்கும், உதாரணத்துக்கு ரெண்டு மடங்கு பெரிய machine க்கு ரெண்டு மடங்கு requests."
+      },
+      {
+       "h": "IP hash அல்லது sticky sessions",
+       "p": "ஒரே client எப்பவும் ஒரே server க்கு போகும். Session data உள்ளூர்லயே இருக்கும், ஆனா load சமமில்லாம போகும், ஒரு server fail ஆனா அதோட sessions போயிடும். Sessions ஐ ஒரு shared store ல வைக்கிறது பெரும்பாலும் நல்லது."
+      }
+     ]
+    },
+    {
+     "title": "இன்னும் ரெண்டு விஷயங்கள்",
+     "paras": [
+      "**Balancer பலவீனமான இணைப்பா இருக்கக்கூடாது.** அது ஒரே ஒரு box ன்னா, அது single point of failure, அதனால அதை redundant pair ஆ இல்லன்னா managed service ஆ run பண்ணுவாங்க.",
+      "**Layer 4 அல்லது layer 7.** Layer 4 balancer IP address, port வச்சு route பண்ணும், ரொம்ப வேகமானது. Layer 7 balancer HTTP request ஐ படிக்கும், அதனால `/api` ஐ ஒரு குழு servers க்கும் `/images` ஐ இன்னொண்ணுக்கும் அனுப்ப முடியும்."
+     ]
+    },
+    {
+     "title": "Interview ல இப்படி சொல்லுங்க",
+     "paras": [
+      "“Stateless servers ஓட ஒரு pool க்கு முன்னாடி load balancer வைப்பேன், fail ஆன server ஐ rotation ல இருந்து எடுக்க health checks உடன். Requests cost மாறுபடுறதால least connections use பண்ணுவேன், sticky sessions க்கு பதிலா sessions ஐ shared store ல வைப்பேன், balancer ஐயே redundant pair ஆ run பண்ணுவேன்.”"
+     ]
+    },
+    {
+     "text": "இது எளிமையாக்கின numbers வச்ச teaching model, இன்னும் ஒரு senior engineer review பண்ணல."
+    },
+    {
+     "label": "Balancer ஆ இருங்க"
+    }
+   ]
+  },
+  {
+   "label": "Simulate",
+   "config": {
+    "title": "Balancer ஆ இருங்க",
+    "intro": [
+     "உங்களுக்கு பின்னாடி மூணு ஒரே மாதிரியான servers இருக்கு. Requests ஒவ்வொரு second உம் ஒண்ணு வருது, ஒவ்வொரு server உம் அதோட சொந்த line ஐ, ஒரு second வேலைன்னு முடிச்சுட்டே போகும். மூணு tests உம் pass ஆகுற மாதிரி ஒவ்வொரு request ஐயும் route பண்ணுங்க."
+    ],
+    "modelNote": "எளிமையாக்கின model: ஒவ்வொரு server உம் ஒரு second க்கு ஒரு second வேலை செய்யும், ஒரு நேரத்துல ஒரு request, ஒரு request எந்த server லயும் ஒரே நேரம் எடுக்கும். நிஜ servers நிறைய requests ஐ ஒரே நேரத்துல ஓட்டும், ஆனாலும் busy ஆன server அதுக்காக காத்திருக்கிறவங்களை மெதுவாக்கும்."
+   },
+   "prompt": {
+    "title": "இன்னொரு simulator வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா புது load balancing game கிடைக்கும். HTML file குடுக்கக்கூடிய chat ஐ use பண்ணுங்க."
+   }
+  },
+  {
+   "label": "Quiz",
+   "questions": [
+    {
+     "q": "பெரும்பாலான requests 20 ms எடுக்கும், சில 2 seconds எடுக்கும். எந்த algorithm இதை நல்லா சமாளிக்கும்?",
+     "o": [
+      "Least connections",
+      "Round robin",
+      "எப்பவும் server A க்கு அனுப்புறது",
+      "IP hash"
+     ],
+     "why": "Slow requests ரொம்ப நேரம் open ஆ இருக்கும், அதனால least connections புது requests ஐ அதுல மாட்டிக்கிட்ட server ல இருந்து திருப்பிவிடும். Round robin requests ஐ மட்டும் தான் எண்ணும், அதனால heavy ஆனவை ஒரே server ல குவியலாம்."
+    },
+    {
+     "q": "நாலு ஒரே மாதிரியான servers, எல்லா requests உம் சின்னவை, ஒரே நேரம் எடுக்கும். ஒரு நல்ல எளிமையான தேர்வு எது?",
+     "o": [
+      "Custom score உடன் weighted least connections",
+      "Round robin",
+      "Sticky sessions",
+      "Balancer இல்லாம ஒரே பெரிய server"
+     ],
+     "why": "Requests கிட்டத்தட்ட ஒரே cost ன்னா, round robin வேலையை சமமா பரப்பும், எதையும் track பண்ண வேண்டாம். Requests மாறுபடும்போது தான் fancy algorithms முக்கியம்."
+    },
+    {
+     "q": "ஒரு server crash ஆகுது, அடுத்த ஒரு நிமிஷத்துக்கு கிட்டத்தட்ட மூணுல ஒரு பங்கு users க்கு errors வருது. எது இல்ல?",
+     "o": [
+      "பெரிய cache",
+      "இன்னும் servers",
+      "செத்த server ஐ rotation ல இருந்து எடுக்கிற health check",
+      "நீண்ட TTL"
+     ],
+     "why": "Health check இல்லன்னா balancer செத்த server க்கு அதோட பங்கை அனுப்பிட்டே இருக்கும். Check அந்த failure ஐ கண்டுபிடிச்சு அங்க traffic அனுப்பறதை நிறுத்தும், server திரும்ப சரியானதும் சேர்த்துக்கும்."
+    },
+    {
+     "q": "மத்தவங்களை விட ரெண்டு மடங்கு சக்தி வாய்ந்த ஒரு புது server ஐ சேக்குறீங்க. Balancer அதை எப்படி நடத்தணும்?",
+     "o": [
+      "மத்தவங்களை மாதிரியே",
+      "அதை use பண்ணவே வேண்டாம்",
+      "எல்லாத்தையும் அதுக்கே அனுப்புங்க",
+      "அதுக்கு ஒரு weight குடுங்க, அப்போ கிட்டத்தட்ட ரெண்டு மடங்கு பங்கு கிடைக்கும்"
+     ],
+     "why": "Weighted algorithms பெரிய machine க்கு பெரிய பங்கு குடுக்கும். சம பங்குன்னா அது பாதி சும்மா இருக்கும், எல்லாத்தையும் அதுக்கே அனுப்பினா single point of failure திரும்ப வந்துடும்."
+    },
+    {
+     "q": "ஒரு user server A ல login பண்றாங்க, அடுத்த request server B க்கு போகுது, அவங்க logout ஆயிட்டாங்க. நீண்ட கால சிறந்த fix என்ன?",
+     "o": [
+      "எல்லா servers உம் படிக்கக்கூடிய ஒரு shared store ல sessions ஐ வைக்கிறது",
+      "இன்னும் servers சேக்கிறது",
+      "Round robin க்கு பதிலா random use பண்றது",
+      "Users ஐ திரும்ப login பண்ண சொல்றது"
+     ],
+     "why": "எந்த server உம் session ஐ படிக்க முடிஞ்சா, எந்த server உம் answer பண்ணலாம், load உம் சமமா இருக்கும். Sticky sessions உம் வேலை செய்யும், ஆனா load சமமில்லாம போகும், ஒரு server fail ஆனா அதுல இருந்த users ஓட sessions போயிடும்."
+    },
+    {
+     "q": "பத்து servers க்கு முன்னாடி ஒரே ஒரு load balancer run பண்றீங்க. முக்கிய risk என்ன?",
+     "o": [
+      "Servers ரொம்ப busy ஆயிடும்",
+      "Balancer ஒரு single point of failure, அதனால redundant pair run பண்ணுங்க",
+      "அதுக்கு பெரிய database வேணும்",
+      "அது health checks ஐ use பண்ண முடியாது"
+     ],
+     "why": "அந்த ஒரு balancer செத்தா, அந்த பத்து servers ல எதையும் யாராலயும் அடைய முடியாது. அதனால தான் balancers ஐ redundant pair ஆ இல்லன்னா managed service ஆ run பண்ணுவாங்க."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் கேள்விகள் வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா load balancing பத்தின புது set கிடைக்கும்."
+   }
+  },
+  {
+   "label": "Estimate",
+   "title": "கணக்கு பண்ணி பாருங்க",
+   "intro": [
+    "ஒரு site க்கு **50 லட்சம் daily users**, ஒவ்வொருத்தரும் ஒரு நாளைக்கு கிட்டத்தட்ட **40 requests** பண்றாங்க. Peak traffic daily average ஐ விட கிட்டத்தட்ட **5 மடங்கு**. ஒரு server ஒரு second க்கு **1,500 requests** handle பண்ணும்.",
+    "முதலாவதும் மூணாவதும் உண்மையான estimates, அதுல 2× க்குள்ள இருந்தா போதும். மீதி எல்லாத்துக்கும் inputs round ஆ இருக்கிறதால அவை exact, 5% க்குள்ள இருக்கணும். ரெண்டாவது கேள்வியில இருந்து peak ஆ ஒரு second க்கு 12,000 requests ஐ பயன்படுத்துங்க."
+   ],
+   "items": [
+    {
+     "label": "Peak ல ஒரு second க்கு requests",
+     "unit": "ஒரு second க்கு",
+     "work": "50 லட்சம் × 40 = ஒரு நாளைக்கு 20 கோடி requests. ÷ 86,400 seconds = கிட்டத்தட்ட average ஆ ஒரு second க்கு 2,315. Peak க்கு × 5 = கிட்டத்தட்ட 11,600, அதனால 12,000 ன்னு வச்சுக்கலாம்."
+    },
+    {
+     "label": "ஒவ்வொரு server உம் முழு வேகத்துல ஓடினா, ஒரு second க்கு 12,000 ஐ handle பண்ண தேவையான servers",
+     "unit": "servers",
+     "work": "12,000 ÷ 1,500 = 8 servers. இதுல கொஞ்சம் கூட இடம் மிச்சமில்ல."
+    },
+    {
+     "label": "ஒவ்வொண்ணும் 70% க்கு கீழ busy ஆ இருக்கணும்னா தேவையான servers (round up)",
+     "unit": "servers",
+     "work": "1,500 ல 70% = ஒரு second க்கு 1,050. 12,000 ÷ 1,050 = 11.4, அதனால 12 servers."
+    },
+    {
+     "label": "12 servers சமமா பகிர்ந்துக்கும்போது ஒவ்வொரு server உம் பாக்கிற ஒரு second க்கு requests",
+     "unit": "ஒரு second க்கு",
+     "work": "12,000 ÷ 12 = ஒவ்வொண்ணுக்கும் ஒரு second க்கு 1,000."
+    },
+    {
+     "label": "12 ல ஒரு server செத்துடுது. மீதி 11 ல ஒவ்வொண்ணும், அதோட 1,500 ல எத்தனை சதவீதம் busy?",
+     "unit": "%",
+     "work": "12,000 ÷ 11 = கிட்டத்தட்ட ஒவ்வொண்ணுக்கும் ஒரு second க்கு 1,091. 1,091 ÷ 1,500 = 72.7%. இன்னும் பரவாயில்ல, அதனால தான் ஒரு server இழப்புக்கு plan பண்ணுவோம்."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் estimates வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா load balancing பத்தின புது problems கிடைக்கும்."
+   }
+  }
+ ]
+}

@@ -1,0 +1,242 @@
+{
+ "id": "load-balancing-1",
+ "title": "Why balance, and the algorithms",
+ "subtitle": "Spread requests across servers, keep the service up when one fails, and pick the right way to choose.",
+ "facts": "Treat these facts as correct:\n- A load balancer sits in front of several identical servers. Clients talk to one address; the balancer spreads requests across the servers. This gives more total capacity (scale out) and keeps the service up if one server fails.\n- Health checks: the balancer regularly probes each server and stops sending traffic to one that fails, then sends again once it recovers. Without them, a dead server keeps receiving its share and users see errors.\n- Round robin sends requests to servers in turn. It balances the number of requests, not the work, so it is fine when requests are similar in cost and weak when they vary a lot.\n- Random picks a server at random. It is simple and evens out over many requests, but short runs can be lumpy.\n- Least connections sends each request to the server with the fewest open requests. It adapts when requests vary in cost, because slow requests stay open longer.\n- Weighted versions (weighted round robin, weighted least connections) give bigger servers a larger share.\n- IP hash or sticky sessions send the same client to the same server. This can keep session data local, but it makes load uneven and a server failure loses those sessions. Storing sessions in a shared store is usually better.\n- The balancer itself must not be a single point of failure, so it is run as a redundant pair or managed service.\n- Layer 4 balancers route on IP and port and are fast. Layer 7 balancers read the HTTP request (URL, headers) and can route by path or host.",
+ "steps": [
+  {
+   "id": "learn",
+   "label": "Learn",
+   "kind": "article",
+   "blocks": [
+    {
+     "type": "card",
+     "title": "The problem",
+     "paras": [
+      "One server can only handle so many requests a second. When traffic grows, you can buy a bigger machine, but there is a limit, and it still has a second problem: **if that one server dies, the whole service is down**.",
+      "The usual answer is several identical servers. Now something has to decide which server gets each request."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "The idea: a load balancer",
+     "paras": [
+      "A **load balancer** sits in front of the servers. Clients talk to one address, and the balancer passes each request to one of the servers behind it.",
+      "You gain **capacity**, because you can add servers as traffic grows (scale out), and **availability**, because the service keeps running when one server fails. Think of the host at a restaurant who sends each new party to a table with room."
+     ]
+    },
+    {
+     "type": "widget",
+     "widget": "lb-tap",
+     "title": "Try it",
+     "intro": "Send a few requests and watch them go round A, B, C. Then take server B down, first without and then with a health check.",
+     "config": {}
+    },
+    {
+     "type": "card",
+     "title": "Health checks",
+     "paras": [
+      "The balancer regularly probes each server. A server that stops answering is **taken out of rotation**, and put back when it recovers.",
+      "Without a health check, a dead server keeps getting its share, and a third of your users see errors until someone notices."
+     ]
+    },
+    {
+     "type": "card",
+     "title": "How to choose the server",
+     "subs": [
+      {
+       "h": "Round robin",
+       "p": "A, B, C, A, B, C. Simple and fair in the number of requests. It does not know how heavy each request is."
+      },
+      {
+       "h": "Random",
+       "p": "Pick any server. Simple, and it evens out over many requests, but short stretches can be lumpy."
+      },
+      {
+       "h": "Least connections",
+       "p": "Send the request to the server with the fewest open requests. Slow requests stay open longer, so this adapts when requests vary in cost."
+      },
+      {
+       "h": "Weighted",
+       "p": "Give a bigger server a larger share, for example twice the requests to a machine twice the size."
+      },
+      {
+       "h": "IP hash or sticky sessions",
+       "p": "The same client always lands on the same server. It keeps session data local, but load gets uneven and a failed server loses its sessions. Keeping sessions in a shared store is usually better."
+      }
+     ]
+    },
+    {
+     "type": "card",
+     "title": "Two more things",
+     "paras": [
+      "**The balancer must not be the weak link.** If it is a single box, it is a single point of failure, so it is run as a redundant pair or as a managed service.",
+      "**Layer 4 or layer 7.** A layer 4 balancer routes on IP address and port and is very fast. A layer 7 balancer reads the HTTP request, so it can send `/api` to one group of servers and `/images` to another."
+     ]
+    },
+    {
+     "type": "soft",
+     "title": "Say it in an interview",
+     "paras": [
+      "“I would put a load balancer in front of a pool of stateless servers, with health checks so a failed server is taken out of rotation. I would use least connections, since request costs vary, keep sessions in a shared store instead of sticky sessions, and run the balancer itself as a redundant pair.”"
+     ]
+    },
+    {
+     "type": "note",
+     "text": "Teaching model with simplified numbers, not yet reviewed by a senior engineer."
+    },
+    {
+     "type": "next",
+     "label": "Be the balancer",
+     "goto": "sim"
+    }
+   ]
+  },
+  {
+   "id": "sim",
+   "label": "Simulate",
+   "kind": "activity",
+   "activity": "lb-sim",
+   "config": {
+    "title": "Be the balancer",
+    "intro": [
+     "Three identical servers sit behind you. Requests arrive one a second, and each server works through its own line one second of work at a time. Route every request so that all three tests pass."
+    ],
+    "modelNote": "Simplified model: each server does one second of work a second, one request at a time, and a request takes the same time on any server. Real servers run many requests at once, but a busy server still slows the ones waiting on it."
+   },
+   "prompt": {
+    "title": "Want another simulator?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a new load balancing game. Use a chat that can give you an HTML file.",
+    "template": "Build a phone-friendly \"be the load balancer\" game as a single HTML file. Deliver it as a downloadable .html file; if you cannot attach files, put the complete code in one code block. Use no external libraries.\n\nSCENARIO: Pick a new setting (for example a video transcoding service, a search API, or a report-generation service). Write a two-sentence story about requests that vary a lot in cost.\n\nENGINE: Use the code between ENGINE START and ENGINE END unchanged. You may change only the numbers and request lists in LB (SERVERS, SLOW, MAX_SLOW, MAX_AVG, MAX_WORST, SEED, MIXED, SAME) to fit the scenario. Keep SERVERS at 3. Those are numbers, not engine changes. The game calls balanceRun with {stream, choices, upto} for the player's partial run and with {stream, policy} for 'rr', 'random' and 'least'.\n\nBEFORE WRITING THE PAGE, check your numbers by running the engine. Choose numbers so that:\n1. On the MIXED list, round robin and random both fail at least one of the three tests, and least connections passes all three.\n2. On the SAME list, round robin passes all three tests.\n3. A player who sends each request to the server with the fewest open requests passes.\nReport the results of the three algorithms on both lists. Do not show this check on the page.\n\n--- ENGINE START ---\n{{ENGINE}}\n--- ENGINE END ---\n\nPAGE:\n- Mobile first, readable at 400px wide, large tap targets, works in light and dark mode.\n- The player routes the requests one at a time with three buttons. Show how many requests each server has open, but never the size of the next request. After each choice, reveal whether that request was light or heavy.\n- At the end, show the three tests as a list with Pass or Fail and the current values, plus \"X of 3 passing\".\n- A comparison list that runs round robin, random and least connections on the MIXED list and on the SAME list.\n- One plain-language sentence saying what is going on.\n- A \"Hint\" button that nudges without giving the answer. Never show the solution."
+   }
+  },
+  {
+   "id": "quiz",
+   "label": "Quiz",
+   "kind": "quiz",
+   "questions": [
+    {
+     "q": "Most requests take 20 ms, but some take 2 seconds. Which algorithm copes best?",
+     "o": [
+      "Least connections",
+      "Round robin",
+      "Always send to server A",
+      "IP hash"
+     ],
+     "a": 0,
+     "why": "Slow requests stay open longer, so least connections steers new requests away from a server stuck with them. Round robin only counts requests, so heavy ones can pile up on one server."
+    },
+    {
+     "q": "Four identical servers, and every request is tiny and takes the same time. What is a good simple choice?",
+     "o": [
+      "Weighted least connections with a custom score",
+      "Round robin",
+      "Sticky sessions",
+      "One big server with no balancer"
+     ],
+     "a": 1,
+     "why": "When requests cost about the same, round robin spreads the work evenly and needs no tracking. Fancier algorithms matter when requests vary."
+    },
+    {
+     "q": "One server crashes, and for the next minute about a third of users get errors. What was missing?",
+     "o": [
+      "A bigger cache",
+      "More servers",
+      "A health check that takes the dead server out of rotation",
+      "A longer TTL"
+     ],
+     "a": 2,
+     "why": "Without a health check the balancer keeps sending the dead server its share. A check notices the failure and stops sending traffic there, and brings the server back when it recovers."
+    },
+    {
+     "q": "You add a new server that is twice as powerful as the others. How should the balancer treat it?",
+     "o": [
+      "The same as the others",
+      "Do not use it",
+      "Send everything to it",
+      "Give it a weight so it gets about twice the share"
+     ],
+     "a": 3,
+     "why": "Weighted algorithms give a bigger machine a larger share. Equal shares would leave it half idle, and sending everything to it brings back the single point of failure."
+    },
+    {
+     "q": "A user logs in on server A, the next request lands on server B, and they are logged out. What is the best long-term fix?",
+     "o": [
+      "Store sessions in a shared store that every server can read",
+      "Add more servers",
+      "Use random instead of round robin",
+      "Ask users to log in again"
+     ],
+     "a": 0,
+     "why": "If any server can read the session, any server can answer, and load stays even. Sticky sessions also work but make load uneven, and a failed server loses its users’ sessions."
+    },
+    {
+     "q": "You run one load balancer in front of ten servers. What is the main risk?",
+     "o": [
+      "The servers will be too busy",
+      "The balancer is a single point of failure, so run a redundant pair",
+      "It needs a bigger database",
+      "It cannot use health checks"
+     ],
+     "a": 1,
+     "why": "If the one balancer dies, nothing can reach any of the ten servers. Balancers are run as a redundant pair or as a managed service for that reason."
+    }
+   ],
+   "prompt": {
+    "title": "Want more questions like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get a fresh set on load balancing.",
+    "template": "You are a system design practice coach. Topic: Load balancing (why balance, and the algorithms).\n\n{{FACTS}}\n\nRun a quiz. Ask one question at a time and wait for my answer before revealing anything. Write 4 new scenario questions, each with 4 options and exactly one correct answer. Use settings such as a video streaming site, a ride-booking app, a payments API or a file-conversion service. Mix questions on choosing an algorithm, health checks, weighted servers and sticky sessions. After each answer, say right or wrong and explain in two sentences. At the end, give my score out of 4.\n\nStart with question 1."
+   }
+  },
+  {
+   "id": "est",
+   "label": "Estimate",
+   "kind": "estimate",
+   "title": "Work it out",
+   "intro": [
+    "A site has **5 million daily users**, each making about **40 requests a day**. Peak traffic is about **5 times** the daily average. One server handles **1,500 requests a second**.",
+    "The first and third are true estimates, where within 2× is fine. The rest have round inputs, so they are exact, within 5%. Use 12,000 requests a second as the peak from the second question onwards."
+   ],
+   "items": [
+    {
+     "label": "Peak requests a second",
+     "unit": "per second",
+     "a": 11574,
+     "work": "5 million × 40 = 200 million requests a day. ÷ 86,400 seconds is about 2,315 a second on average. × 5 for the peak is about 11,600, so call it 12,000."
+    },
+    {
+     "exact": true,
+     "label": "Servers needed to handle 12,000 a second if each runs flat out",
+     "unit": "servers",
+     "a": 8,
+     "work": "12,000 ÷ 1,500 = 8 servers. That leaves no room at all."
+    },
+    {
+     "label": "Servers needed if you want each to stay under 70% busy (round up)",
+     "unit": "servers",
+     "a": 12,
+     "work": "70% of 1,500 is 1,050 a second. 12,000 ÷ 1,050 = 11.4, so 12 servers."
+    },
+    {
+     "exact": true,
+     "label": "Requests a second each server sees with 12 servers sharing evenly",
+     "unit": "per second",
+     "a": 1000,
+     "work": "12,000 ÷ 12 = 1,000 a second each."
+    },
+    {
+     "exact": true,
+     "label": "One of the 12 servers dies. How busy is each of the other 11, as a percentage of its 1,500?",
+     "unit": "%",
+     "a": 72.7,
+     "work": "12,000 ÷ 11 = about 1,091 a second each. 1,091 ÷ 1,500 = 72.7%. Still fine, which is why you plan for the loss of one server."
+    }
+   ],
+   "prompt": {
+    "title": "Want more estimates like these?",
+    "blurb": "Copy this prompt and paste it into your favorite AI chat app to get fresh problems on load balancing.",
+    "template": "You are a system design practice coach. Topic: Load balancing (why balance, and the algorithms).\n\n{{FACTS}}\n\nRun an estimation drill. Ask one problem at a time and wait for my answer before revealing anything. Write 3 new problems in settings such as a video streaming site, a ride-booking app or a news site. Give raw numbers (daily users, requests per user, peak factor, requests per second one server handles, a target utilization) and ask me for peak requests per second, servers needed, and load per server after one fails. Where the inputs are round numbers the answer is exact and I should be within 5%. Where I have to assume or round things, within 2x counts as good. Say which kind each question is. Show your working step by step and double-check the arithmetic before replying.\n\nStart with problem 1."
+   }
+  }
+ ]
+}

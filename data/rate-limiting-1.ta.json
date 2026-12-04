@@ -1,0 +1,227 @@
+{
+ "title": "ஏன் limit பண்ணணும், எங்க",
+ "subtitle": "ஒரு noisy client, மத்த எல்லாருக்குமான service ஐ எடுத்துக்கிறதை நிறுத்துங்க.",
+ "steps": [
+  {
+   "label": "Learn",
+   "blocks": [
+    {
+     "title": "பிரச்சனை",
+     "paras": [
+      "ஒவ்வொரு service உம் ஒரு second க்கு இவ்வளவு requests தான் answer பண்ண முடியும். பெரும்பாலான clients ஒழுங்கா நடந்துக்குவாங்க. சிலர் அப்படி இல்ல: tight loop ல retry பண்ற bug, எல்லா pages ஐயும் copy பண்ற scraper, passwords ஐ guess பண்றவங்க.",
+      "Limit இல்லன்னா, ஒரே client எல்லா capacity ஐயும் தீர்த்துடும், **மத்த எல்லாருக்கும் errors வரும்**, அவங்க எந்த தப்பும் பண்ணாட்டியும். Rate limit என்ன சொல்லுதுன்னா, ஒவ்வொரு client உம் இவ்வளவு நேரத்துல இவ்வளவு requests தான் அனுப்பலாம், மீதியை refuse பண்ணிடுவோம்."
+     ]
+    },
+    {
+     "title": "Limit பண்றதுக்கு மூணு காரணங்கள்",
+     "subs": [
+      {
+       "h": "Service ஐ பாதுகாக்க",
+       "p": "அது தொடர்ந்து answer பண்ணிட்டே இருக்கணும். Service ஐ விழ வைக்கிற flood, சேதம் பண்றதுக்கு முன்னாடியே வெட்டப்படுது."
+      },
+      {
+       "h": "நியாயமா பகிர",
+       "p": "ஒரு client மத்தவங்களை பட்டினி போட முடியாது. எல்லாருக்கும் ஒரு slice கிடைக்கும்."
+      },
+      {
+       "h": "Abuse, cost ஐ கட்டுப்படுத்த",
+       "p": "Password guessing, scraping ஐ மெதுவாக்கலாம். Paid plan க்கு காசு குடுக்கிறதை free plan பயன்படுத்தாம பாத்துக்கலாம்."
+      }
+     ]
+    },
+    {
+     "title": "Client க்கு என்ன தெரியும்",
+     "paras": [
+      "Refuse ஆன request க்கு **HTTP 429 Too Many Requests** கிடைக்கும், பெரும்பாலும் எவ்வளவு நேரம் காத்திருக்கணும்னு சொல்ற **Retry-After** header உடன். நல்லா எழுதின client காத்திருந்து திரும்ப முயற்சி பண்ணும்.",
+      "Refuse பண்றது மலிவு. இல்லன்னு சொல்றதுக்கு ஆகுற வேலை, answer பண்றதுக்கு ஆகுற வேலையில ரொம்ப சின்ன பகுதி தான். அதனாலதான் real service தாங்க முடியாத flood ஐ limiter தாங்கிடும்."
+     ]
+    },
+    {
+     "title": "யார் “client”?",
+     "paras": [
+      "Limiter க்கு எண்ணுறதுக்கு ஒரு key வேணும்: **user account**, **API key**, இல்லன்னா **IP address**.",
+      "IP address மட்டும் ஒரு weak key. ஒரு office இல்லன்னா mobile network ல நூற்றுக்கணக்கான பேர் ஒரே address க்கு பின்னாடி இருப்பாங்க, அதனால ஒருத்தரோட burst அவங்களை சுத்தியிருக்கிற எல்லாரையும் block பண்ணிடும். Anonymous traffic க்கு IP மட்டும் தான் இருக்கு, அதனால அங்க அதை பயன்படுத்துறாங்க. Sign in பண்ணின traffic ஐ account இல்லன்னா key வச்சு எண்றது நல்லது."
+     ]
+    },
+    {
+     "title": "Limiter எங்க இருக்கலாம்",
+     "subs": [
+      {
+       "h": "Edge அல்லது CDN ல",
+       "p": "Flood ஐ, உங்க servers ஐ அடையறதுக்கு முன்னாடியே நிறுத்தும். அதுக்கு IP யும் URL உம் மட்டும் தான் தெரியும்."
+      },
+      {
+       "h": "API gateway ல",
+       "p": "API key, plan ரெண்டும் தெரியும், நிறைய services ஐ ஒரே இடத்துல பாதுகாக்கும்."
+      },
+      {
+       "h": "Service க்குள்ள",
+       "p": "Account உம், ஒவ்வொரு operation க்கும் ஆகுற cost உம் தெரியும், அதனால ஒரு costly ஆன விஷயத்தை பாதுகாக்க முடியும். இது கடைசி பாதுகாப்பு வரிசை."
+      }
+     ]
+    },
+    {
+     "title": "Interview ல இப்படி சொல்லுங்க",
+     "paras": [
+      "“ஒரு client மத்தவங்களை பட்டினி போடாம இருக்க gateway ல API key வாரியா rate limit பண்ணுவேன், Retry-After உடன் 429 குடுப்பேன், anonymous flood க்கு edge ல IP limit சேப்பேன், ரொம்ப costly ஆன endpoints ஐ service க்குள்ள பாதுகாப்பேன்.”"
+     ]
+    },
+    {
+     "text": "இது எளிமையாக்கின numbers வச்ச teaching model, இன்னும் ஒரு senior engineer review பண்ணல."
+    },
+    {
+     "label": "Simulator ல try பண்ணுங்க"
+    }
+   ]
+  },
+  {
+   "label": "Simulate",
+   "config": {
+    "title": "தொல்லை பண்ற பக்கத்து வீட்டுக்காரர்",
+    "intro": [
+     "ஒரு service ஒரு second க்கு அதிகபட்சம் **100 requests** answer பண்ணும். A முதல் D வரை நாலு honest clients, ஒவ்வொருத்தரும் ஒரு second க்கு **12** அனுப்புறாங்க. Client E ரொம்ப அதிகமா அனுப்ப ஆரம்பிக்குது. மூணு tests உம் pass ஆகுற மாதிரி per-client limit ஐ ON பண்ணுங்க."
+    ],
+    "modelNote": "எளிமையாக்கின model: அதிகமான requests வந்தா, service randomஆ 100 ஐ answer பண்ணும், மீதி காணாம போயிடும். அதால clients ஐ பிரிச்சு பாக்க முடியாது, அதிகமா அனுப்புறவங்களுக்கு தான் அதிகம் answer கிடைக்கும். நிஜ overload இதை விட குழப்பமா இருக்கும், ஆனா இந்த அநியாயம் அப்படியே தான்.",
+    "floods": [
+     [
+      null,
+      "ஒழுங்கா (12)"
+     ],
+     [
+      null,
+      "அதிகம் (150)"
+     ],
+     [
+      null,
+      "Flood (400)"
+     ]
+    ],
+    "predict": {
+     "opts": [
+      "எல்லாருக்கும்",
+      "கிட்டத்தட்ட பாதி பேருக்கு",
+      "கிட்டத்தட்ட 22%",
+      "கிட்டத்தட்ட யாருக்கும் இல்ல"
+     ]
+    }
+   },
+   "prompt": {
+    "title": "இன்னொரு simulator வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா புது rate limiting simulator கிடைக்கும். HTML file குடுக்கக்கூடிய chat ஐ use பண்ணுங்க."
+   }
+  },
+  {
+   "label": "Quiz",
+   "questions": [
+    {
+     "q": "ஒரு client தன் limit அனுமதிக்கிறதை விட அதிகமா requests அனுப்புது. Server என்ன return பண்ணணும்?",
+     "o": [
+      "Empty body உடன் 200 OK",
+      "404 Not Found",
+      "429 Too Many Requests, முடிஞ்சா Retry-After header உடன்",
+      "500 Internal Server Error"
+     ],
+     "why": "429 சொல்றது, client தன்னோட request rate ஆல refuse ஆச்சுன்னு, Retry-After எப்போ திரும்ப முயற்சி பண்ணலாம்னு சொல்லும். 500 server உடைஞ்சிருக்குன்னு நினைக்க வைக்கும், 404 இல்லன்னா empty 200 காரணத்தையே மறைச்சுடும்."
+    },
+    {
+     "q": "நீங்க IP address வச்சு மட்டும் limit பண்றீங்க. முக்கிய குறை என்ன?",
+     "o": [
+      "Servers ஆல IP addresses ஐ படிக்க முடியாது",
+      "இது paid users க்கு மட்டும் தான் வேலை செய்யும்",
+      "இது requests ஐ மெதுவாக்கும்",
+      "Office மாதிரி ஒரே IP க்கு பின்னாடி நிறைய பேர் ஒரே limit ஐ பகிர்ந்துக்குவாங்க, அதனால ஒருத்தர் மத்தவங்களை block பண்ணிடலாம்"
+     ],
+     "why": "Offices, schools, mobile networks ல நிறைய users ஒரே address க்கு பின்னாடி இருப்பாங்க. Sign in பண்ணின traffic க்கு account இல்லன்னா API key வச்சு எண்றது நியாயமானது, anonymous traffic க்கு IP இன்னும் பயன்படும்."
+    },
+    {
+     "q": "பல IPs ல இருந்து ஆயிரக்கணக்கான bots உங்க home page ஐ மில்லியன் தடவை request பண்ணுது. இதை limit பண்ண சிறந்த இடம் எது?",
+     "o": [
+      "Edge அல்லது CDN ல, traffic உங்க servers ஐ அடையறதுக்கு முன்னாடி",
+      "Database ல",
+      "Mobile app ல மட்டும்",
+      "ஒவ்வொரு service க்குள்ளயும், request ஐ parse பண்ணதுக்கு அப்புறம்"
+     ],
+     "why": "Volume flood ஐ முடிஞ்சவரை சீக்கிரம் நிறுத்தணும். Edge அதை உங்க servers க்கு வரவே விடாம absorb பண்ணி refuse பண்ணிடும். Service க்குள்ள limit வச்சா, ஒவ்வொரு request ஐயும் வாங்குற cost ஐ நீங்க இன்னும் குடுத்துத்தான் ஆகணும்."
+    },
+    {
+     "q": "Paid customer க்கு நிமிஷத்துக்கு 1,000 API calls, free customer க்கு 100 அனுமதி. இதை எங்க enforce பண்றது ரொம்ப பொருத்தம்?",
+     "o": [
+      "Database ல",
+      "CDN ல, URL வாரியா",
+      "API gateway ல, API key, plan வாரியா",
+      "Browser ல"
+     ],
+     "why": "Gateway க்கு API key தெரியும், plan ஐ பாத்துக்க முடியும், அதுக்கு பின்னாடி இருக்கிற எல்லா service ஐயும் ஒரே இடத்துல பாதுகாக்கும். CDN க்கு customer யாருன்னு தெரியாது, browser ல இருக்கிறதை யார் வேணும்னாலும் bypass பண்ணிடலாம்."
+    },
+    {
+     "q": "ஒருத்தர் பல வெவ்வேறு IPs ல இருந்து ஒரே account க்கு எதிரா ஆயிரக்கணக்கான passwords ஐ முயற்சி பண்றாங்க. எந்த limit இதை சிறப்பா பிடிக்கும்?",
+     "o": [
+      "CDN ல per-IP limit",
+      "Login service க்குள்ள, per account login attempts மேல limit",
+      "பெரிய server",
+      "நீண்ட TTL"
+     ],
+     "why": "Attacker முயற்சிகளை பல IPs ல பரப்புறதால per-IP எண்றது இதை தவறவிடும். எந்த account target ஆகுதுன்னு login service க்கு மட்டும் தான் தெரியும், அதனால அது per account failed attempts ஐ எண்ண முடியும்."
+    },
+    {
+     "q": "ஒரு report-export endpoint ஒவ்வொரு call க்கும் கிட்டத்தட்ட அஞ்சு seconds CPU எடுக்குது, சில users loop ல அதை call பண்றாங்க. எது நல்லா பொருந்தும்?",
+     "o": [
+      "அந்த நாட்டோட எல்லா traffic ஐயும் block பண்றது",
+      "Home page ஐ cache பண்றது",
+      "Users எரிச்சல் ஆகக்கூடாதுன்னு எல்லா limits ஐயும் எடுத்துடுறது",
+      "அந்த endpoint மேல, per user, service க்குள்ள ஒரு limit"
+     ],
+     "why": "ஒரு call ஓட cost, service க்கு மட்டுமே தெரிஞ்ச business knowledge. இந்த ஒரு costly ஆன operation மேல tight limit போட்டா, மலிவான requests ஐ மெதுவாக்காம service ஐ பாதுகாக்கலாம். நிஜ systems ல பெரும்பாலும் edge, gateway, service மூணு இடத்துலயும் limits layer பண்ணுவாங்க."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் கேள்விகள் வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா rate limiting பத்தின புது set கிடைக்கும்."
+   }
+  },
+  {
+   "label": "Estimate",
+   "title": "நீங்களே estimate பண்ணுங்க",
+   "intro": [
+    "ஒரு service ஒரு second க்கு அதிகபட்சம் **100 requests** answer பண்ணும். **நாலு** honest clients, ஒவ்வொருத்தரும் ஒரு second க்கு **12** அனுப்புறாங்க. ஒரு abusive client ஒரு second க்கு **400** அனுப்புது. அப்புறம் ஒவ்வொரு client க்கும் ஒரு second க்கு **20** requests limit ஐ சேக்குறீங்க.",
+    "முதல் அஞ்சையும் paper ல கணக்கு பண்ணி, உங்க numbers ஐ type பண்ணுங்க. Inputs round ஆ இருக்கிறதால இவை exact, 5% க்குள்ள இருக்கணும். கடைசியது உண்மையான estimate, அதுல 2× க்குள்ள இருந்தா போதும்."
+   ],
+   "items": [
+    {
+     "label": "Honest clients எல்லாரும் சேர்ந்து ஒரு second க்கு அனுப்பற requests",
+     "unit": "ஒரு second க்கு",
+     "work": "4 clients × 12 = ஒரு second க்கு 48 requests."
+    },
+    {
+     "label": "Limit இல்லாதப்ப ஒரு second க்கு வர்ற requests",
+     "unit": "ஒரு second க்கு",
+     "work": "48 honest + 400 abusive = ஒரு second க்கு 448 requests."
+    },
+    {
+     "label": "Limit இல்லாதப்ப service மேல load, அதோட capacity ல எவ்வளவு சதவீதம்",
+     "unit": "%",
+     "work": "100 capacity க்கு எதிரா 448 வருது, அது 448%, அது answer பண்ணக்கூடியதை விட நாலு மடங்குக்கு மேல."
+    },
+    {
+     "label": "20 limit இருக்கும்போது service க்கு ஒரு second க்கு வர்ற requests",
+     "unit": "ஒரு second க்கு",
+     "work": "Honest clients 12 அனுப்புறாங்க, limit க்கு கீழ, அதனால 48 உம் போகும். Abusive client 20 ல நிறுத்தப்படுது. சேர்த்து ஒரு second க்கு 68, அது capacity ல 68%."
+    },
+    {
+     "label": "429 ஓட refuse ஆகுற requests",
+     "unit": "ஒரு second க்கு",
+     "work": "Abusive client 400 அனுப்புது ஆனா 20 தான் அனுமதிக்கப்படும், அதனால ஒரு second க்கு 380 refuse ஆகும்."
+    },
+    {
+     "label": "தனி estimate: 5,00,000 users online, ஒவ்வொருத்தரும் கிட்டத்தட்ட 20 seconds க்கு ஒரு request அனுப்புறாங்க. Service க்கு ஒரு second க்கு வர்ற requests",
+     "unit": "ஒரு second க்கு",
+     "work": "5,00,000 users ÷ 20 seconds = ஒரு second க்கு 25,000 requests. இந்த மாதிரி ஒரு தோராயமான எண் கூட, ஒரு server போதுமான்னு சொல்லிடும். இங்க கண்டிப்பா போதாது, அதனால limit ஒரு machine ஐ இல்ல, ஒரு fleet ஐ பாதுகாக்குது."
+    }
+   ],
+   "prompt": {
+    "title": "இது மாதிரி இன்னும் estimates வேணுமா?",
+    "blurb": "இந்த prompt ஐ copy பண்ணி, உங்களுக்கு புடிச்ச AI chat app ல paste பண்ணா rate limiting பத்தின புது problems கிடைக்கும்."
+   }
+  }
+ ]
+}
